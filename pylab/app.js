@@ -43,12 +43,20 @@ function sync(visit) {
   }, visit ? 0 : 2500);
 }
 const sumP = p => Object.values(p || {}).reduce((x, L) => x + Object.values(L).reduce((y, a) => y + Object.values(a.it || {}).reduce((z, v) => z + (v.s || 0), 0), 0), 0);
+// دمج إجابات الخادم مع إجابات الجهاز دون أن يُمسح شيء من أيّهما
+function mergeP(dst, src) {
+  for (const lid in src || {}) { const dl = dst[lid] ||= {};
+    for (const ai in src[lid] || {}) { const sa = src[lid][ai] || {}, da = dl[ai] ||= { it: {} };
+      for (const k in sa) if (k !== 'it' && da[k] === undefined) da[k] = sa[k];
+      da.it ||= {}; for (const k in sa.it || {}) if (!da.it[k]) da.it[k] = sa.it[k]; } }
+  return dst;
+}
 async function pullServer() {
   try {
     const r = await rpc('klab_load', { p_token: S.user.tok, p_lab: LAB });
     if (r.error === 'relogin') return relogin();
     S.subs = r.subs || {};
-    if (r.data && r.data.p && sumP(r.data.p) > sumP(S.p)) { S.p = r.data.p; S.self = r.data.self || {}; S.cele = r.data.cele || {}; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+    if (r.data && r.data.p) { mergeP(S.p, r.data.p); S.self = { ...(r.data.self || {}), ...(S.self || {}) }; S.cele = { ...(r.data.cele || {}), ...(S.cele || {}) }; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
   } catch (e) {}
 }
 function relogin() { S.user = null; S.p = {}; S.self = {}; S.cele = {}; S.subs = {}; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} if (!TEACHER) go('login'); }
@@ -626,7 +634,8 @@ function countdown(sec) {
 /* ---------- البدء ---------- */
 try { const th = localStorage.getItem('pylab-theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 if (S.user && !S.user.tok) S.user = null; // دخول قديم باسم مكتوب: تعيد الاختيار من القائمة
-if (S.user && !TEACHER) { sync(true); pullServer().then(() => { if (CUR.view === 'map') vMap(); }); }
+if (S.user && !TEACHER) { pullServer().then(() => { sync(true); if (CUR.view === 'map') vMap(); }); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user?.tok && !TEACHER) pullServer().then(() => sync()); });
 go(TEACHER ? ({ '#students': 'students', '#wheel': 'wheel', '#teams': 'teams', '#board': 'board', '#films': 'films' })[location.hash] || 'teach' : S.user ? 'map' : 'login');
 
 /* ---------- صفحة «الطالبات» للمعلمة ---------- */
