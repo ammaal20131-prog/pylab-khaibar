@@ -163,7 +163,7 @@ function bar() {
 
   ${u ? `<button class="iconbtn" title="الخريطة" onclick="go('map')">${icon('home')}</button>` : ''}
   <button class="iconbtn" title="الوضع الليلي" onclick="theme()">${icon('moon')}</button>
-  ${u ? `<button class="iconbtn" title="خروج" onclick="logout()">${icon('out')}</button>` : ''}`;
+  ${u && u.tok ? `<button class="iconbtn" title="غيّري رقمكِ السري" onclick="changePin()" style="font-size:18px">🔑</button>` : ''}${u ? `<button class="iconbtn" title="خروج" onclick="logout()">${icon('out')}</button>` : ''}`;
   paintXP();
 }
 function theme() { const r = document.documentElement, d = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); r.dataset.theme = d ? 'light' : 'dark'; try { localStorage.setItem('pylab-theme', r.dataset.theme); } catch (e) {} }
@@ -206,6 +206,7 @@ async function vLogin() {
     S.user = { cls: c.name, cid: c.id, sid, name: o.textContent, tok: lg.token };
     await pullServer(); try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
     sync(true); go('map');
+    if (lg.must_change) changePin(true);
   };
 }
 
@@ -681,4 +682,29 @@ async function submitLesson(li) {
     const d = h(`<div class="modal"><div class="card" style="max-width:440px;text-align:center"><div style="width:100px;margin:auto">${koda('wow')}</div><h2 class="h1" style="font-size:26px">تم التسليم ✔</h2><p>وصل تسليمكِ لـ«${esc(L.title)}» إلى معلمتكِ بنسبة إتقان <b>${ar(Math.round(st.pct * 100))}٪</b>.</p><p class="mute" style="font-size:14px">يمكنكِ إكمال التمارين وإعادة التسليم، والأحدث هو المعتمد.</p><button class="btn plum">حسنًا</button></div></div>`);
     document.body.appendChild(d); $('button', d).onclick = () => { d.remove(); go('lesson', CUR.L, CUR.ai); };
   } catch (e) { toast('تعذّر التسليم، تأكدي من الإنترنت وأعيدي المحاولة'); }
+}
+
+/* ---------- تغيير الرقم السري ---------- */
+function changePin(forced) {
+  const u = S.user; if (!u?.tok) return;
+  const d = h(`<div class="modal"><div class="card" style="max-width:420px;text-align:center"><div style="font-size:40px">🔑</div><h2 class="h1" style="font-size:24px">${forced ? 'اختاري رقمكِ السري الخاص' : 'غيّري رقمكِ السري'}</h2>
+  <p class="mute" style="font-size:14px">${forced ? 'رقمكِ الحالي مؤقت ويعرفه الجميع. اختاري رقمًا من ٤ أرقام لا يعرفه غيركِ.' : 'رقم من ٤ أرقام، لا تخبري به أحدًا.'}</p>
+  <label class="f">الرقم الحالي</label><input class="in" id="cp0" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:6px">
+  <label class="f">الرقم الجديد</label><input class="in" id="cp1" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:6px">
+  <label class="f">أعيدي كتابة الرقم الجديد</label><input class="in" id="cp2" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:6px">
+  <p id="cpm" style="color:var(--red,#b3261e);min-height:1.4em"></p>
+  <div class="row" style="justify-content:center;gap:10px"><button class="btn plum" id="cpok">حفظ</button><button class="btn" id="cpx">${forced ? 'لاحقًا' : 'إلغاء'}</button></div></div></div>`);
+  document.body.appendChild(d);
+  const num = v => (v || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).trim();
+  $('#cpx', d).onclick = () => d.remove();
+  $('#cpok', d).onclick = async () => {
+    const o = num($('#cp0', d).value), a = num($('#cp1', d).value), b = num($('#cp2', d).value), m = $('#cpm', d);
+    if (!/^\d{4}$/.test(a)) return m.textContent = 'الرقم الجديد يجب أن يكون ٤ أرقام.';
+    if (a !== b) return m.textContent = 'الرقمان الجديدان غير متطابقين.';
+    if (a === '1234' || a === o) return m.textContent = 'اختاري رقمًا مختلفًا.';
+    let r; try { r = await rpc('klab_change_pin', { p_token: u.tok, p_old: o, p_new: a }); } catch (e) { return m.textContent = 'تعذّر الاتصال، أعيدي المحاولة.'; }
+    if (r.error === 'relogin') { d.remove(); return relogin(); }
+    if (!r.ok) return m.textContent = r.error || 'تعذّر الحفظ';
+    d.remove(); toast('✔ تم تغيير رقمكِ السري. احفظيه جيدًا.');
+  };
 }
