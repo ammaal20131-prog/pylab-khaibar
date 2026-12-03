@@ -744,8 +744,8 @@ function vDone(sid) {
   <div class="cert" style="max-width:820px;margin:auto"><div style="width:110px;margin:auto">${koda('wow')}</div><div class="mute">${SCHOOL} · المهارات الرقمية</div>
   <h1 class="h1" style="font-size:40px;margin:6px 0">🏆 شهادة إنجاز</h1><p>تُمنح هذه الشهادة للطالبة</p><div class="nm">${esc(u.name)}</div>
   <p>من فصل ${esc(u.cls)}، تقديرًا لإنجازها <b>مشروع معمل بايثون</b> كاملًا في ${esc(CFG.unit)}،<br>وتسليمها جميع الدروس (${ar(REQ().length)} دروس) بجدٍّ ومثابرة، متمنين لها دوام التفوّق والتميّز.</p>
-  <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><b>أ. زهرا الشهراني</b></div></div>
+  <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><b>أ. زهراء الشهراني</b></div></div>
   <p class="mute" style="margin-top:16px">التاريخ: ${d}هـ</p></div>
-  <div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div></div>`;
+  <div class="row noprint" style="justify-content:center;margin-top:14px"><a class="btn g" style="text-decoration:none" href="https://ammaal20131-prog.github.io/1Shahadat/" target="_blank" rel="noopener">🎓 شهادة المدرسة الرسمية</a><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div></div>`;
   if (!sid) confetti();
 }
