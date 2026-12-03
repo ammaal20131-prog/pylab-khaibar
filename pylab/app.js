@@ -187,8 +187,8 @@ async function vLogin() {
   <label class="f" for="lc">الفصل</label><select class="in" id="lc"><option value="">جارٍ التحميل…</option></select>
   <div id="pickwrap"><label class="f" for="ln">اسمكِ</label><select class="in" id="ln" disabled><option value="">اختاري الفصل أولًا</option></select>
   <p class="mute" style="font-size:13px;margin:6px 0 0">اسمكِ غير موجود؟ أخبري معلمتكِ.</p></div>
-  <label class="f" for="lp">رقمكِ السري</label><input class="in" id="lp" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:22px;letter-spacing:6px">
-  <p class="mute" style="font-size:13px;margin:6px 0 0">رقم من ٤ خانات أعطتكِ إياه المعلمة. لا تخبري به أحدًا.</p>
+  <label class="f" for="lp">رقمكِ السري (آخر ٤ أرقام من الهوية)</label><input class="in" id="lp" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:22px;letter-spacing:6px">
+  <p style="font-size:14px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--lilac3,#efe6f2)">🔑 رقمكِ السري هو <b>آخر ٤ أرقام من رقم هويتكِ</b>. إن غيّرتِه من زر 🔑 فاكتبي رقمكِ الجديد.</p>
   <div style="margin-top:16px" class="row"><button class="btn plum" id="enter">ادخلي المعمل ←</button></div><p id="lmsg" class="mute" style="font-size:14px"></p></div></div>`;
   let classes = ['١', '٢', '٣'].map(s => ({ id: 0, name: CFG.gname.split(' ')[0] + '/' + s })), online = false;
   try { const p = await rpc('klab_project', { p_slug: SLUG }); if (p.classes?.length) { classes = p.classes; online = true; } } catch (e) {}
