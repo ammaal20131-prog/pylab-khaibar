@@ -1,5 +1,6 @@
 // معمل بايثون الافتراضي — المحرك
 'use strict';
+var PASS = 0.8; // درجة اجتياز الاختبار للشهادة (٨٠٪)
 // ===== إعداد قاعدة البيانات (مشروع Supabase الخاص بالمعلمة) =====
 const SUPA_URL = 'https://yiuilshpekcktytnlivu.supabase.co';   // مثل: https://abcdxyz.supabase.co
 const SUPA_KEY = 'sb_publishable_qfa5OYCOWj38IHopNTVkCA_qVteNQDG';      // المفتاح العام anon / publishable
@@ -721,7 +722,7 @@ function changePin(forced) {
 
 /* ---------- إنجاز المشروع كاملًا: رسالة شكر + شهادة إنجاز ---------- */
 function REQ() { return LESSONS.filter(L => !L.extra); }
-var PASS = 0.8; // درجة اجتياز الاختبار للشهادة
+
 function EXAM() { return LESSONS.find(L => L.exam); }
 function myPct() { return Object.fromEntries(LESSONS.map(L => [L.id, Math.round(lessonStat(L).pct * 100) / 100])); }
 function examOk(pct) { const E = EXAM(); return !E || +((pct || {})[E.id] || 0) >= PASS; }
