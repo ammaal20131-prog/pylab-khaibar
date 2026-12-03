@@ -742,7 +742,7 @@ function vDone(sid) {
   <div class="cert" style="max-width:820px;margin:auto"><div style="width:110px;margin:auto">${koda('wow')}</div><div class="mute">${SCHOOL} · المهارات الرقمية</div>
   <h1 class="h1" style="font-size:40px;margin:6px 0">🏆 شهادة إنجاز</h1><p>تُمنح هذه الشهادة للطالبة</p><div class="nm">${esc(u.name)}</div>
   <p>من فصل ${esc(u.cls)}، تقديرًا لإنجازها <b>مشروع معمل بايثون</b> كاملًا في ${esc(CFG.unit)}،<br>وتسليمها جميع الدروس (${ar(REQ().length)} دروس) بجدٍّ ومثابرة، متمنين لها دوام التفوّق والتميّز.</p>
-  <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><div style="min-width:160px;border-bottom:1px dotted #999;height:24px"></div></div></div>
+  <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><b>أ. زهرا الشهراني</b></div></div>
   <p class="mute" style="margin-top:16px">التاريخ: ${d}هـ</p></div>
   <div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div>`;
   if (!sid) confetti();
