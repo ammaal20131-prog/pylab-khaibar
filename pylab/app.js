@@ -734,7 +734,9 @@ function vDone(sid) {
   const first = esc(u.name.split(' ')[0]);
   const last = Object.values(subs || {}).map(x => x.at).sort().pop();
   const d = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(last ? new Date(last) : new Date());
-  main().innerHTML = `<div class="card noprint" style="max-width:720px;margin:0 auto 18px;font-size:18px;line-height:2"><div class="row"><div style="width:90px">${koda('wow')}</div><h2 class="h1" style="font-size:28px;margin:0">رسالة شكر 💌</h2></div>
+  if (!document.getElementById('certfont')) { const l = document.createElement('link'); l.id = 'certfont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&display=swap'; document.head.appendChild(l); }
+  main().innerHTML = `<style>.donepg,.donepg p,.donepg b,.donepg div{font-family:Amiri,'Times New Roman',serif}.donepg .h1,.donepg .nm{font-family:'Aref Ruqaa',Amiri,serif!important;font-weight:700}.donepg .cert p{font-size:20px;line-height:1.9}.donepg .nm{font-size:48px}</style><div class="donepg">
+  <div class="card noprint" style="max-width:720px;margin:0 auto 18px;font-size:20px;line-height:2"><div class="row"><div style="width:90px">${koda('wow')}</div><h2 class="h1" style="font-size:28px;margin:0">رسالة شكر 💌</h2></div>
   <p>عزيزتي <b>${first}</b>،</p>
   <p>شكرًا لكِ من القلب 💜 لقد أنهيتِ كل دروس معمل بايثون وسلّمتِها كاملة. التزامكِ ومثابرتكِ طوال هذه الفترة يستحقان كل التقدير، وأنا فخورة جدًا بما أنجزتِه.</p>
   <p>تذكّري أن كل مبرمجة ماهرة بدأت بخطوة كهذه، فاستمري في التعلّم والإبداع، وأنتظر منكِ الكثير ✨</p>
@@ -744,6 +746,6 @@ function vDone(sid) {
   <p>من فصل ${esc(u.cls)}، تقديرًا لإنجازها <b>مشروع معمل بايثون</b> كاملًا في ${esc(CFG.unit)}،<br>وتسليمها جميع الدروس (${ar(REQ().length)} دروس) بجدٍّ ومثابرة، متمنين لها دوام التفوّق والتميّز.</p>
   <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><b>أ. زهرا الشهراني</b></div></div>
   <p class="mute" style="margin-top:16px">التاريخ: ${d}هـ</p></div>
-  <div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div>`;
+  <div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div></div>`;
   if (!sid) confetti();
 }
