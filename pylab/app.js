@@ -720,8 +720,8 @@ function changePin(forced) {
 }
 
 /* ---------- إنجاز المشروع كاملًا: رسالة شكر + شهادة إنجاز ---------- */
-const REQ = () => LESSONS.filter(L => !L.extra);
-const allDone = subs => REQ().every(L => (subs || {})[L.id]);
+function REQ() { return LESSONS.filter(L => !L.extra); }
+function allDone(subs) { return REQ().every(L => (subs || {})[L.id]); }
 function doneCard() {
   const n = REQ().filter(L => S.subs?.[L.id]).length, t = REQ().length;
   if (n >= t) return `<div class="card" style="margin-top:22px;border:3px solid var(--plum);background:linear-gradient(160deg,var(--card),var(--yel2))"><div class="row"><div style="font-size:46px">🏆</div><div style="flex:1"><h2 class="h2">أنجزتِ المشروع كاملًا!</h2><p class="mute" style="margin:0">سلّمتِ كل الدروس، ولكِ رسالة شكر وشهادة إنجاز من معلمتكِ.</p></div><button class="btn plum" onclick="go('done')">💌 افتحي رسالتكِ وشهادتكِ</button></div></div>`;
