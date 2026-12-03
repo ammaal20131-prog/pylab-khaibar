@@ -721,9 +721,9 @@ function changePin(forced) {
 
 /* ---------- إنجاز المشروع كاملًا: رسالة شكر + شهادة إنجاز ---------- */
 function REQ() { return LESSONS.filter(L => !L.extra); }
-const PASS = 0.8; // درجة اجتياز الاختبار للشهادة
-const EXAM = () => LESSONS.find(L => L.exam);
-const myPct = () => Object.fromEntries(LESSONS.map(L => [L.id, Math.round(lessonStat(L).pct * 100) / 100]));
+var PASS = 0.8; // درجة اجتياز الاختبار للشهادة
+function EXAM() { return LESSONS.find(L => L.exam); }
+function myPct() { return Object.fromEntries(LESSONS.map(L => [L.id, Math.round(lessonStat(L).pct * 100) / 100])); }
 function examOk(pct) { const E = EXAM(); return !E || +((pct || {})[E.id] || 0) >= PASS; }
 function allSub(subs) { return REQ().every(L => (subs || {})[L.id]); }
 function allDone(subs, pct) { return allSub(subs) && examOk(pct); }
