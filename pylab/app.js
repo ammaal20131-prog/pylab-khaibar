@@ -178,7 +178,7 @@ function theme() { const r = document.documentElement, d = r.dataset.theme === '
 function logout() { if (!confirm('تسجيل الخروج؟ يبقى تقدّمكِ محفوظًا على هذا الجهاز.')) return; S.user = null; save(); go('login'); }
 
 let CUR = { view: 'login', L: null, ai: 0 };
-function go(v, L, ai = 0) { CUR = { view: v, L, ai }; bar(); window.scrollTo(0, 0); ({ login: vLogin, map: vMap, lesson: vLesson, cert: vCert, board: vBoard, teach: vTeach, students: vStudents, wheel: window.vWheel, teams: window.vTeams, films: window.vFilms })[v](); }
+function go(v, L, ai = 0) { CUR = { view: v, L, ai }; bar(); window.scrollTo(0, 0); ({ login: vLogin, map: vMap, lesson: vLesson, cert: vCert, done: () => vDone(), board: vBoard, teach: vTeach, students: vStudents, wheel: window.vWheel, teams: window.vTeams, films: window.vFilms })[v](); }
 
 /* ---------- الدخول ---------- */
 async function vLogin() {
@@ -226,6 +226,7 @@ function vMap() {
   const next = LESSONS.find(L => lessonStat(L).pct < MASTER);
   main().innerHTML = `<div class="greet"><div class="avatar">${koda(all ? 'wow' : 'happy')}</div><div class="bubble">أهلًا ${esc(u.name.split(' ')[0])}! ${all ? 'أتقنتِ كل المحطات 🎉 شهادتكِ جاهزة!' : next ? `محطتكِ التالية: <b>${esc(next.title)}</b>. لتصبحي «متقنة» في أي محطة اجمعي ${ar(80)}٪ من نقاطها.` : ''}</div></div>
   <div class="stations">${LESSONS.map((L, i) => { const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${ar(L.acts.filter(a => a.t !== 'master').length)} أنشطة</span><span>${S.subs?.[L.id] ? '<span class="badge" style="background:var(--plum);color:#fff">📤 سُلّم</span> ' : ''}${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
+  ${doneCard()}
   <div class="card" style="margin-top:22px"><div class="row"><div style="flex:1"><h2 class="h2">شهادة إتقان الوحدة</h2><p class="mute" style="margin:0">تُفتح عندما تصلين إلى ${ar(80)}٪ في المحطات ${({ 4: 'الأربع', 5: 'الخمس', 6: 'الست', 7: 'السبع', 8: 'الثماني' })[LESSONS.filter(L => !L.exam && !L.project && !L.extra).length] || 'الأساسية'}.</p></div><button class="btn ${all ? 'g' : 'ghost'}" ${all ? '' : 'disabled'} onclick="go('cert')">🎓 شهادتي</button></div></div>`;
 }
 
@@ -660,9 +661,9 @@ async function vStudents() {
   const paint = () => {
     const list = rows.filter(r => TL === 'all' || r.class === TL);
     const inn = list.filter(r => r.last_at), mast = list.filter(r => r.pct && core.every(L => (r.pct[L.id] || 0) >= MASTER));
-    $('#tbl').innerHTML = `<div class="teams" style="margin:0 0 14px"><div class="team"><div class="mute">دخلن المعمل</div><div class="s">${ar(inn.length)} / ${ar(list.length)}</div></div><div class="team"><div class="mute">لم يدخلن</div><div class="s">${ar(list.length - inn.length)}</div></div><div class="team"><div class="mute">أتقنّ الوحدة</div><div class="s">${ar(mast.length)}</div></div><div class="team"><div class="mute">متوسط النقاط</div><div class="s">${ar(inn.length ? Math.round(inn.reduce((x, r) => x + r.score, 0) / inn.length) : 0)}</div></div></div>
+    $('#tbl').innerHTML = `<div class="teams" style="margin:0 0 14px"><div class="team"><div class="mute">دخلن المعمل</div><div class="s">${ar(inn.length)} / ${ar(list.length)}</div></div><div class="team"><div class="mute">لم يدخلن</div><div class="s">${ar(list.length - inn.length)}</div></div><div class="team"><div class="mute">أنجزن المشروع 🏆</div><div class="s">${ar(list.filter(r => allDone(r.subs)).length)}</div></div><div class="team"><div class="mute">أتقنّ الوحدة</div><div class="s">${ar(mast.length)}</div></div><div class="team"><div class="mute">متوسط النقاط</div><div class="s">${ar(inn.length ? Math.round(inn.reduce((x, r) => x + r.score, 0) / inn.length) : 0)}</div></div></div>
     <div style="overflow-x:auto"><table class="skills" style="min-width:900px"><tr><th>الطالبة</th><th>الرقم السري</th><th>الفصل</th><th>آخر دخول</th><th>مرات</th><th>النقاط</th><th>المسلّم</th>${LESSONS.map(L => `<th style="text-align:center;font-size:12px">${lname(L)}</th>`).join('')}</tr>
-    ${list.map(r => `<tr style="${r.last_at ? '' : 'opacity:.55'}"><td>${r.last_at ? `<a href="#" onclick="showStu(${r.id});return false" style="color:var(--plum);font-weight:700">${esc(r.name)}</a>` : esc(r.name)}</td><td class="mono">${esc(r.pin || '')}</td><td>${esc(r.class)}</td><td style="font-size:13px">${r.last_at ? fmt(r.last_at) : '<span class="badge wait">لم تدخل</span>'}</td><td>${ar(r.visits || 0)}</td><td><b>${ar(r.score || 0)}</b></td><td>${ar(Object.keys(r.subs || {}).length)} / ${ar(LESSONS.length)}</td>${LESSONS.map(L => cell(r.pct && r.pct[L.id], (r.subs || {})[L.id])).join('')}</tr>`).join('')}</table></div>`;
+    ${list.map(r => `<tr style="${r.last_at ? '' : 'opacity:.55'}"><td>${r.last_at ? `<a href="#" onclick="showStu(${r.id});return false" style="color:var(--plum);font-weight:700">${esc(r.name)}</a>` : esc(r.name)}</td><td class="mono">${esc(r.pin || '')}</td><td>${esc(r.class)}</td><td style="font-size:13px">${r.last_at ? fmt(r.last_at) : '<span class="badge wait">لم تدخل</span>'}</td><td>${ar(r.visits || 0)}</td><td><b>${ar(r.score || 0)}</b></td><td>${ar(REQ().filter(L => (r.subs || {})[L.id]).length)} / ${ar(REQ().length)}${allDone(r.subs) ? ` <a href="#" title="شهادة الإنجاز" onclick="vDone(${r.id});return false">🏆</a>` : ''}</td>${LESSONS.map(L => cell(r.pct && r.pct[L.id], (r.subs || {})[L.id])).join('')}</tr>`).join('')}</table></div>`;
   };
   main().innerHTML = `<div class="row" style="justify-content:space-between"><h1 class="h1">الطالبات في المعمل 👩‍🎓</h1><div class="row"><select class="in" id="cf" style="width:auto"><option value="all">كل الفصول</option>${classes.map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn plum" onclick="hardQ()">📊 أصعب الأسئلة</button><button class="btn ghost" id="rf">↻ تحديث</button><button class="btn ghost" id="ex">⬇ Excel</button></div></div><p class="mute" style="margin-top:0">اضغطي اسم الطالبة لرؤية إجاباتها: آراؤها، وثقتها، والكود، وأخطاؤها. م١…م٦ = نسبة الإتقان الآن (الأخضر = متقنة ٨٠٪ فأكثر)، و📤 = نسبتها لحظة تسليم الدرس.</p><div id="tbl"></div>`;
   $('#cf').value = TL; $('#cf').onchange = e => { TL = e.target.value; paint(); };
@@ -716,4 +717,33 @@ function changePin(forced) {
     if (!r.ok) return m.textContent = r.error || 'تعذّر الحفظ';
     d.remove(); toast('✔ تم تغيير رقمكِ السري. احفظيه جيدًا.');
   };
+}
+
+/* ---------- إنجاز المشروع كاملًا: رسالة شكر + شهادة إنجاز ---------- */
+const REQ = () => LESSONS.filter(L => !L.extra);
+const allDone = subs => REQ().every(L => (subs || {})[L.id]);
+function doneCard() {
+  const n = REQ().filter(L => S.subs?.[L.id]).length, t = REQ().length;
+  if (n >= t) return `<div class="card" style="margin-top:22px;border:3px solid var(--plum);background:linear-gradient(160deg,var(--card),var(--yel2))"><div class="row"><div style="font-size:46px">🏆</div><div style="flex:1"><h2 class="h2">أنجزتِ المشروع كاملًا!</h2><p class="mute" style="margin:0">سلّمتِ كل الدروس، ولكِ رسالة شكر وشهادة إنجاز من معلمتكِ.</p></div><button class="btn plum" onclick="go('done')">💌 افتحي رسالتكِ وشهادتكِ</button></div></div>`;
+  return `<div class="card" style="margin-top:22px"><div class="row"><div style="font-size:34px">📤</div><div style="flex:1"><h2 class="h2">تسليماتكِ: ${ar(n)} من ${ar(t)}</h2><p class="mute" style="margin:0">سلّمي كل الدروس لتحصلي على رسالة شكر و<b>شهادة إنجاز المشروع</b> 🏆</p></div></div></div>`;
+}
+function vDone(sid) {
+  let u, subs;
+  if (sid) { const r = (TROWS || []).find(x => x.id === sid); if (!r) return; u = { name: r.name, cls: r.class }; subs = r.subs; CUR = { view: 'done' }; }
+  else { u = S.user; subs = S.subs; if (!u || !allDone(subs)) return go('map'); }
+  const first = esc(u.name.split(' ')[0]);
+  const last = Object.values(subs || {}).map(x => x.at).sort().pop();
+  const d = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(last ? new Date(last) : new Date());
+  main().innerHTML = `<div class="card noprint" style="max-width:720px;margin:0 auto 18px;font-size:18px;line-height:2"><div class="row"><div style="width:90px">${koda('wow')}</div><h2 class="h1" style="font-size:28px;margin:0">رسالة شكر 💌</h2></div>
+  <p>عزيزتي <b>${first}</b>،</p>
+  <p>شكرًا لكِ من القلب 💜 لقد أنهيتِ كل دروس معمل بايثون وسلّمتِها كاملة. التزامكِ ومثابرتكِ طوال هذه الفترة يستحقان كل التقدير، وأنا فخورة جدًا بما أنجزتِه.</p>
+  <p>تذكّري أن كل مبرمجة ماهرة بدأت بخطوة كهذه، فاستمري في التعلّم والإبداع، وأنتظر منكِ الكثير ✨</p>
+  <p style="text-align:left">معلمتكِ: ${TEACHER_NAME}</p></div>
+  <div class="cert" style="max-width:820px;margin:auto"><div style="width:110px;margin:auto">${koda('wow')}</div><div class="mute">${SCHOOL} · المهارات الرقمية</div>
+  <h1 class="h1" style="font-size:40px;margin:6px 0">🏆 شهادة إنجاز</h1><p>تُمنح هذه الشهادة للطالبة</p><div class="nm">${esc(u.name)}</div>
+  <p>من فصل ${esc(u.cls)}، تقديرًا لإنجازها <b>مشروع معمل بايثون</b> كاملًا في ${esc(CFG.unit)}،<br>وتسليمها جميع الدروس (${ar(REQ().length)} دروس) بجدٍّ ومثابرة، متمنين لها دوام التفوّق والتميّز.</p>
+  <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><div style="min-width:160px;border-bottom:1px dotted #999;height:24px"></div></div></div>
+  <p class="mute" style="margin-top:16px">التاريخ: ${d}هـ</p></div>
+  <div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div>`;
+  if (!sid) confetti();
 }
