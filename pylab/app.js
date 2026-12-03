@@ -661,9 +661,9 @@ async function vStudents() {
   const paint = () => {
     const list = rows.filter(r => TL === 'all' || r.class === TL);
     const inn = list.filter(r => r.last_at), mast = list.filter(r => r.pct && core.every(L => (r.pct[L.id] || 0) >= MASTER));
-    $('#tbl').innerHTML = `<div class="teams" style="margin:0 0 14px"><div class="team"><div class="mute">دخلن المعمل</div><div class="s">${ar(inn.length)} / ${ar(list.length)}</div></div><div class="team"><div class="mute">لم يدخلن</div><div class="s">${ar(list.length - inn.length)}</div></div><div class="team"><div class="mute">أنجزن المشروع 🏆</div><div class="s">${ar(list.filter(r => allDone(r.subs)).length)}</div></div><div class="team"><div class="mute">أتقنّ الوحدة</div><div class="s">${ar(mast.length)}</div></div><div class="team"><div class="mute">متوسط النقاط</div><div class="s">${ar(inn.length ? Math.round(inn.reduce((x, r) => x + r.score, 0) / inn.length) : 0)}</div></div></div>
+    $('#tbl').innerHTML = `<div class="teams" style="margin:0 0 14px"><div class="team"><div class="mute">دخلن المعمل</div><div class="s">${ar(inn.length)} / ${ar(list.length)}</div></div><div class="team"><div class="mute">لم يدخلن</div><div class="s">${ar(list.length - inn.length)}</div></div><div class="team"><div class="mute">أنجزن المشروع 🏆</div><div class="s">${ar(list.filter(r => allDone(r.subs, r.pct)).length)}</div></div><div class="team"><div class="mute">أتقنّ الوحدة</div><div class="s">${ar(mast.length)}</div></div><div class="team"><div class="mute">متوسط النقاط</div><div class="s">${ar(inn.length ? Math.round(inn.reduce((x, r) => x + r.score, 0) / inn.length) : 0)}</div></div></div>
     <div style="overflow-x:auto"><table class="skills" style="min-width:900px"><tr><th>الطالبة</th><th>الرقم السري</th><th>الفصل</th><th>آخر دخول</th><th>مرات</th><th>النقاط</th><th>المسلّم</th>${LESSONS.map(L => `<th style="text-align:center;font-size:12px">${lname(L)}</th>`).join('')}</tr>
-    ${list.map(r => `<tr style="${r.last_at ? '' : 'opacity:.55'}"><td>${r.last_at ? `<a href="#" onclick="showStu(${r.id});return false" style="color:var(--plum);font-weight:700">${esc(r.name)}</a>` : esc(r.name)}</td><td class="mono">${esc(r.pin || '')}</td><td>${esc(r.class)}</td><td style="font-size:13px">${r.last_at ? fmt(r.last_at) : '<span class="badge wait">لم تدخل</span>'}</td><td>${ar(r.visits || 0)}</td><td><b>${ar(r.score || 0)}</b></td><td>${ar(REQ().filter(L => (r.subs || {})[L.id]).length)} / ${ar(REQ().length)}${allDone(r.subs) ? ` <a href="#" title="شهادة الإنجاز" onclick="vDone(${r.id});return false">🏆</a>` : ''}</td>${LESSONS.map(L => cell(r.pct && r.pct[L.id], (r.subs || {})[L.id])).join('')}</tr>`).join('')}</table></div>`;
+    ${list.map(r => `<tr style="${r.last_at ? '' : 'opacity:.55'}"><td>${r.last_at ? `<a href="#" onclick="showStu(${r.id});return false" style="color:var(--plum);font-weight:700">${esc(r.name)}</a>` : esc(r.name)}</td><td class="mono">${esc(r.pin || '')}</td><td>${esc(r.class)}</td><td style="font-size:13px">${r.last_at ? fmt(r.last_at) : '<span class="badge wait">لم تدخل</span>'}</td><td>${ar(r.visits || 0)}</td><td><b>${ar(r.score || 0)}</b></td><td>${ar(REQ().filter(L => (r.subs || {})[L.id]).length)} / ${ar(REQ().length)}${allDone(r.subs, r.pct) ? ` <a href="#" title="شهادة الإنجاز" onclick="vDone(${r.id});return false">🏆</a>` : ''}</td>${LESSONS.map(L => cell(r.pct && r.pct[L.id], (r.subs || {})[L.id])).join('')}</tr>`).join('')}</table></div>`;
   };
   main().innerHTML = `<div class="row" style="justify-content:space-between"><h1 class="h1">الطالبات في المعمل 👩‍🎓</h1><div class="row"><select class="in" id="cf" style="width:auto"><option value="all">كل الفصول</option>${classes.map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn plum" onclick="hardQ()">📊 أصعب الأسئلة</button><button class="btn ghost" id="rf">↻ تحديث</button><button class="btn ghost" id="ex">⬇ Excel</button></div></div><p class="mute" style="margin-top:0">اضغطي اسم الطالبة لرؤية إجاباتها: آراؤها، وثقتها، والكود، وأخطاؤها. م١…م٦ = نسبة الإتقان الآن (الأخضر = متقنة ٨٠٪ فأكثر)، و📤 = نسبتها لحظة تسليم الدرس.</p><div id="tbl"></div>`;
   $('#cf').value = TL; $('#cf').onchange = e => { TL = e.target.value; paint(); };
@@ -721,16 +721,21 @@ function changePin(forced) {
 
 /* ---------- إنجاز المشروع كاملًا: رسالة شكر + شهادة إنجاز ---------- */
 function REQ() { return LESSONS.filter(L => !L.extra); }
-function allDone(subs) { return REQ().every(L => (subs || {})[L.id]); }
+const PASS = 0.8; // درجة اجتياز الاختبار للشهادة
+const EXAM = () => LESSONS.find(L => L.exam);
+const myPct = () => Object.fromEntries(LESSONS.map(L => [L.id, Math.round(lessonStat(L).pct * 100) / 100]));
+function examOk(pct) { const E = EXAM(); return !E || +((pct || {})[E.id] || 0) >= PASS; }
+function allSub(subs) { return REQ().every(L => (subs || {})[L.id]); }
+function allDone(subs, pct) { return allSub(subs) && examOk(pct); }
 function doneCard() {
-  const n = REQ().filter(L => S.subs?.[L.id]).length, t = REQ().length;
-  if (n >= t) return `<div class="card" style="margin-top:22px;border:3px solid var(--plum);background:linear-gradient(160deg,var(--card),var(--yel2))"><div class="row"><div style="font-size:46px">🏆</div><div style="flex:1"><h2 class="h2">أنجزتِ المشروع كاملًا!</h2><p class="mute" style="margin:0">سلّمتِ كل الدروس، ولكِ رسالة شكر وشهادة إنجاز من معلمتكِ.</p></div><button class="btn plum" onclick="go('done')">💌 افتحي رسالتكِ وشهادتكِ</button></div></div>`;
-  return `<div class="card" style="margin-top:22px"><div class="row"><div style="font-size:34px">📤</div><div style="flex:1"><h2 class="h2">تسليماتكِ: ${ar(n)} من ${ar(t)}</h2><p class="mute" style="margin:0">سلّمي كل الدروس لتحصلي على رسالة شكر و<b>شهادة إنجاز المشروع</b> 🏆</p></div></div></div>`;
+  const n = REQ().filter(L => S.subs?.[L.id]).length, t = REQ().length, E = EXAM(), ep = Math.round((E ? lessonStat(E).pct : 1) * 100);
+  if (n >= t && examOk(myPct())) return `<div class="card" style="margin-top:22px;border:3px solid var(--plum);background:linear-gradient(160deg,var(--card),var(--yel2))"><div class="row"><div style="font-size:46px">🏆</div><div style="flex:1"><h2 class="h2">أنجزتِ المشروع كاملًا!</h2><p class="mute" style="margin:0">سلّمتِ كل الدروس واجتزتِ الاختبار، ولكِ رسالة شكر وشهادة إنجاز.</p></div><button class="btn plum" onclick="go('done')">💌 افتحي رسالتكِ وشهادتكِ</button></div></div>`;
+  return `<div class="card" style="margin-top:22px"><div class="row"><div style="font-size:34px">📤</div><div style="flex:1"><h2 class="h2">تسليماتكِ: ${ar(n)} من ${ar(t)}${E ? ` · الاختبار: ${ar(ep)}٪` : ''}</h2><p class="mute" style="margin:0">لتحصلي على <b>شهادة إنجاز المشروع</b> 🏆: سلّمي كل الدروس، واجتازي الاختبار بنسبة <b>${ar(PASS * 100)}٪ فأكثر</b>${n >= t && E ? '. بقي الاختبار فقط، أعيدي المحاولة!' : '.'}</p></div></div></div>`;
 }
 function vDone(sid) {
   let u, subs;
   if (sid) { const r = (TROWS || []).find(x => x.id === sid); if (!r) return; u = { name: r.name, cls: r.class }; subs = r.subs; CUR = { view: 'done' }; }
-  else { u = S.user; subs = S.subs; if (!u || !allDone(subs)) return go('map'); }
+  else { u = S.user; subs = S.subs; if (!u || !allDone(subs, myPct())) return go('map'); }
   const first = esc(u.name.split(' ')[0]);
   const last = Object.values(subs || {}).map(x => x.at).sort().pop();
   const d = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(last ? new Date(last) : new Date());
@@ -738,12 +743,12 @@ function vDone(sid) {
   main().innerHTML = `<style>.donepg,.donepg p,.donepg b,.donepg div{font-family:Amiri,'Times New Roman',serif}.donepg .h1,.donepg .nm{font-family:'Aref Ruqaa',Amiri,serif!important;font-weight:700}.donepg .cert p{font-size:20px;line-height:1.9}.donepg .nm{font-size:48px}</style><div class="donepg">
   <div class="card noprint" style="max-width:720px;margin:0 auto 18px;font-size:20px;line-height:2"><div class="row"><div style="width:90px">${koda('wow')}</div><h2 class="h1" style="font-size:28px;margin:0">رسالة شكر 💌</h2></div>
   <p>عزيزتي <b>${first}</b>،</p>
-  <p>شكرًا لكِ من القلب 💜 لقد أنهيتِ كل دروس معمل بايثون وسلّمتِها كاملة. التزامكِ ومثابرتكِ طوال هذه الفترة يستحقان كل التقدير، وأنا فخورة جدًا بما أنجزتِه.</p>
+  <p>شكرًا لكِ من القلب 💜 لقد أنهيتِ كل دروس معمل بايثون وسلّمتِها كاملة، واجتزتِ اختبار الوحدة بتميّز. التزامكِ ومثابرتكِ طوال هذه الفترة يستحقان كل التقدير، وأنا فخورة جدًا بما أنجزتِه.</p>
   <p>تذكّري أن كل مبرمجة ماهرة بدأت بخطوة كهذه، فاستمري في التعلّم والإبداع، وأنتظر منكِ الكثير ✨</p>
   <p style="text-align:left">معلمتكِ: ${TEACHER_NAME}</p></div>
   <div class="cert" style="max-width:820px;margin:auto"><div style="width:110px;margin:auto">${koda('wow')}</div><div class="mute">${SCHOOL} · المهارات الرقمية</div>
   <h1 class="h1" style="font-size:40px;margin:6px 0">🏆 شهادة إنجاز</h1><p>تُمنح هذه الشهادة للطالبة</p><div class="nm">${esc(u.name)}</div>
-  <p>من فصل ${esc(u.cls)}، تقديرًا لإنجازها <b>مشروع معمل بايثون</b> كاملًا في ${esc(CFG.unit)}،<br>وتسليمها جميع الدروس (${ar(REQ().length)} دروس) بجدٍّ ومثابرة، متمنين لها دوام التفوّق والتميّز.</p>
+  <p>من فصل ${esc(u.cls)}، تقديرًا لإنجازها <b>مشروع معمل بايثون</b> كاملًا في ${esc(CFG.unit)}،<br>وتسليمها جميع الدروس (${ar(REQ().length)} دروس) واجتيازها اختبار الوحدة بجدٍّ ومثابرة، متمنين لها دوام التفوّق والتميّز.</p>
   <div class="row" style="justify-content:space-around;margin-top:26px;text-align:center"><div><div class="mute">المعلمة</div><b>${TEACHER_NAME}</b></div><div><div class="mute">مديرة المدرسة</div><b>أ. زهراء الشهراني</b></div></div>
   <p class="mute" style="margin-top:16px">التاريخ: ${d}هـ</p></div>
   <div class="row noprint" style="justify-content:center;margin-top:14px"><a class="btn g" style="text-decoration:none" href="https://ammaal20131-prog.github.io/1Shahadat/" target="_blank" rel="noopener">🎓 شهادة المدرسة الرسمية</a><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div></div>`;
