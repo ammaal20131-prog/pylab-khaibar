@@ -10,7 +10,7 @@ const KEY = SUPA_KEY;
 const CFG = Object.assign({ grade: 3, gname: 'ثالث متوسط', slug: 'khaibar-g3', lab: 'khaibar-pylab-g3', store: 'khaibar-pylab-g3-v1', unit: 'الوحدة الرابعة «البرمجة مع بايثون»', sub: 'المهارات الرقمية · ثالث متوسط · الوحدة الرابعة' }, window.LABCFG || {});
 const SLUG = CFG.slug; // ثالث: نفس طالبات صفحة مشاريع المتاجر
 const TEACHER = ['#teacher', '#students', '#wheel', '#teams', '#board', '#films'].includes(location.hash);
-const STORE = CFG.store;
+const STORE = CFG.store + (TEACHER ? '-teacher' : ''); // صفحة المعلمة لا تختلط ببيانات الطالبات
 const MASTER = 0.8;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -176,7 +176,13 @@ function bar() {
   paintXP();
 }
 function theme() { const r = document.documentElement, d = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); r.dataset.theme = d ? 'light' : 'dark'; try { localStorage.setItem('pylab-theme', r.dataset.theme); } catch (e) {} }
-function logout() { if (!confirm('تسجيل الخروج؟ يبقى تقدّمكِ محفوظًا على هذا الجهاز.')) return; S.user = null; save(); go('login'); }
+async function logout() {
+  if (!confirm('تسجيل الخروج؟ تقدّمكِ محفوظ في حسابكِ، وتجدينه عند الدخول من أي جهاز.')) return;
+  if (S.user?.tok) { clearTimeout(syncT); const pct = {}; LESSONS.forEach(L => pct[L.id] = Math.round(lessonStat(L).pct * 100) / 100);
+    try { await rpc('klab_save', { p_token: S.user.tok, p_lab: LAB, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: false }); } catch (e) {} }
+  S.user = null; S.owner = null; S.p = {}; S.self = {}; S.cele = {}; S.subs = {};
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} go('login');
+}
 
 let CUR = { view: 'login', L: null, ai: 0 };
 function go(v, L, ai = 0) { CUR = { view: v, L, ai }; bar(); window.scrollTo(0, 0); ({ login: vLogin, map: vMap, lesson: vLesson, cert: vCert, done: () => vDone(), board: vBoard, teach: vTeach, students: vStudents, wheel: window.vWheel, teams: window.vTeams, films: window.vFilms })[v](); }
@@ -211,8 +217,8 @@ async function vLogin() {
     $('#enter').disabled = true; $('#lmsg').textContent = 'جارٍ الدخول…';
     let lg; try { lg = await rpc('klab_s_login', { p_student: sid, p_pin: pin }); } catch (e) { $('#enter').disabled = false; return $('#lmsg').textContent = 'تعذّر الاتصال، أعيدي المحاولة.'; }
     if (!lg.token) { $('#enter').disabled = false; return $('#lmsg').textContent = lg.error || 'تعذّر الدخول'; }
-    if (S.user && S.user.sid !== sid) { S.p = {}; S.self = {}; S.cele = {}; S.subs = {}; }
-    S.user = { cls: c.name, cid: c.id, sid, name: o.textContent, tok: lg.token };
+    if (S.owner !== sid) { S.p = {}; S.self = {}; S.cele = {}; S.subs = {}; } // إجابات الجهاز تخصّ صاحبتها فقط
+    S.user = { cls: c.name, cid: c.id, sid, name: o.textContent, tok: lg.token }; S.owner = sid;
     await pullServer(); try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
     sync(true); go('map');
     if (lg.must_change) changePin(true);
@@ -636,6 +642,7 @@ function countdown(sec) {
 /* ---------- البدء ---------- */
 try { const th = localStorage.getItem('pylab-theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 if (S.user && !S.user.tok) S.user = null; // دخول قديم باسم مكتوب: تعيد الاختيار من القائمة
+if (S.user?.sid && S.owner == null) S.owner = S.user.sid; // أجهزة مسجّلة الدخول قبل التحديث
 if (S.user && !TEACHER) { pullServer().then(() => { sync(true); if (CUR.view === 'map') vMap(); }); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user?.tok && !TEACHER) pullServer().then(() => sync()); });
 go(TEACHER ? ({ '#students': 'students', '#wheel': 'wheel', '#teams': 'teams', '#board': 'board', '#films': 'films' })[location.hash] || 'teach' : S.user ? 'map' : 'login');
