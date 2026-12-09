@@ -46,8 +46,12 @@ function sync(visit) {
 const sumP = p => Object.values(p || {}).reduce((x, L) => x + Object.values(L).reduce((y, a) => y + Object.values(a.it || {}).reduce((z, v) => z + (v.s || 0), 0), 0), 0);
 // دمج إجابات الخادم مع إجابات الجهاز دون أن يُمسح شيء من أيّهما
 function mergeP(dst, src) {
-  for (const lid in src || {}) { const dl = dst[lid] ||= {};
-    for (const ai in src[lid] || {}) { const sa = src[lid][ai] || {}, da = dl[ai] ||= { it: {} };
+  for (const lid in src || {}) {
+    const rs = +(src[lid] || {})._r || 0, rd = +(dst[lid] || {})._r || 0;
+    if (rd > rs) continue;                                   // أعادت الاختبار هنا: المحاولة القديمة لا تعود
+    if (rs > rd) { dst[lid] = JSON.parse(JSON.stringify(src[lid])); continue; } // أعادته على جهاز آخر
+    const dl = dst[lid] ||= {};
+    for (const ai in src[lid] || {}) { if (ai === '_r') continue; const sa = src[lid][ai] || {}, da = dl[ai] ||= { it: {} };
       for (const k in sa) if (k !== 'it' && da[k] === undefined) da[k] = sa[k];
       da.it ||= {}; for (const k in sa.it || {}) if (!da.it[k]) da.it[k] = sa.it[k]; } }
   return dst;
@@ -240,7 +244,7 @@ function vMap() {
 /* ---------- صفحة الدرس ---------- */
 function vLesson() {
   const L = LESSONS[CUR.L], ai = CUR.ai, a = L.acts[ai];
-  main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go('map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div><button class="btn plum" style="margin-inline-start:auto" onclick="submitLesson(${CUR.L})">📤 ${S.subs?.[L.id] ? 'أعيدي التسليم' : 'سلّمي الدرس'}</button></div>
+  main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go('map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div><button class="btn plum" style="margin-inline-start:auto" onclick="submitLesson(${CUR.L})">📤 ${S.subs?.[L.id] ? 'أعيدي التسليم' : 'سلّمي الدرس'}</button>${L.exam && lessonStat(L).s ? `<button class="btn ghost" onclick="retakeExam(${CUR.L})">🔁 أعيدي الاختبار</button>` : ''}</div>
   <div class="steps">${L.acts.map((x, i) => { const mx = maxOf(x), sc = scoreOf(L.id, i); return `<button class="${i === ai ? 'on' : ''} ${mx && sc >= mx * .6 ? 'ok' : ''}" onclick="go('lesson',${CUR.L},${i})"><span class="dot"></span>${ar(i + 1)}. ${x.t === 'story' ? esc(x.title.split(':')[1] || x.title).trim() : x.t === 'book' && L.extra ? 'ابني المخطط' : TYPE[x.t][0]}</button>`; }).join('')}</div>
   <div class="card act" id="act"></div>
   <div class="nav"><button class="btn ghost" ${ai ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${ai - 1})">→ السابق</button><button class="btn" onclick="${ai < L.acts.length - 1 ? `go('lesson',${CUR.L},${ai + 1})` : `go('map')`}">${ai < L.acts.length - 1 ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
@@ -761,4 +765,12 @@ function vDone(sid) {
   <p class="mute" style="margin-top:16px">التاريخ: ${d}هـ</p></div>
   <div class="row noprint" style="justify-content:center;margin-top:14px"><a class="btn g" style="text-decoration:none" href="https://ammaal20131-prog.github.io/1Shahadat/" target="_blank" rel="noopener">🎓 شهادة المدرسة الرسمية</a><button class="btn plum" onclick="print()">🖨 طباعة / حفظ PDF</button><button class="btn ghost" onclick="go(${sid ? "'students'" : "'map'"})">رجوع</button></div></div>`;
   if (!sid) confetti();
+}
+
+/* ---------- إعادة الاختبار (لرفع النسبة إلى ٨٠٪) ---------- */
+function retakeExam(li) {
+  const L = LESSONS[li]; if (!L?.exam) return;
+  if (!confirm(`إعادة الاختبار تمسح إجاباتكِ الحالية فيه (${ar(Math.round(lessonStat(L).pct * 100))}٪) وتبدئين من جديد. موافقة؟`)) return;
+  S.p[L.id] = { _r: Date.now() }; save(); sync(true);
+  go('lesson', li, 0); toast('🔁 بدأ الاختبار من جديد، بالتوفيق! لا تنسي التسليم بعد الانتهاء');
 }
