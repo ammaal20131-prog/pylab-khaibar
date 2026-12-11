@@ -741,8 +741,10 @@ function allSub(subs) { return REQ().every(L => (subs || {})[L.id]); }
 function allDone(subs, pct) { return allSub(subs) && examOk(pct); }
 function doneCard() {
   const n = REQ().filter(L => S.subs?.[L.id]).length, t = REQ().length, E = EXAM(), ep = Math.round((E ? lessonStat(E).pct : 1) * 100);
+  const pend = LESSONS.filter(L => !S.subs?.[L.id] && lessonStat(L).s).length;
+  const allBtn = pend ? `<button class="btn plum" onclick="submitAll()">📤 سلّمي كل الدروس المحلولة (${ar(pend)})</button>` : '';
   if (n >= t && examOk(myPct())) return `<div class="card" style="margin-top:22px;border:3px solid var(--plum);background:linear-gradient(160deg,var(--card),var(--yel2))"><div class="row"><div style="font-size:46px">🏆</div><div style="flex:1"><h2 class="h2">أنجزتِ المشروع كاملًا!</h2><p class="mute" style="margin:0">سلّمتِ كل الدروس واجتزتِ الاختبار، ولكِ رسالة شكر وشهادة إنجاز.</p></div><button class="btn plum" onclick="go('done')">💌 افتحي رسالتكِ وشهادتكِ</button></div></div>`;
-  return `<div class="card" style="margin-top:22px"><div class="row"><div style="font-size:34px">📤</div><div style="flex:1"><h2 class="h2">تسليماتكِ: ${ar(n)} من ${ar(t)}${E ? ` · الاختبار: ${ar(ep)}٪` : ''}</h2><p class="mute" style="margin:0">لتحصلي على <b>شهادة إنجاز المشروع</b> 🏆: سلّمي كل الدروس، واجتازي الاختبار بنسبة <b>${ar(PASS * 100)}٪ فأكثر</b>${n >= t && E ? '. بقي الاختبار فقط، أعيدي المحاولة!' : '.'}</p></div></div></div>`;
+  return `<div class="card" style="margin-top:22px${pend ? ';border:2px solid var(--plum)' : ''}"><div class="row"><div style="font-size:34px">📤</div><div style="flex:1"><h2 class="h2">تسليماتكِ: ${ar(n)} من ${ar(t)}${E ? ` · الاختبار: ${ar(ep)}٪` : ''}</h2><p class="mute" style="margin:0">لتحصلي على <b>شهادة إنجاز المشروع</b> 🏆: سلّمي كل الدروس، واجتازي الاختبار بنسبة <b>${ar(PASS * 100)}٪ فأكثر</b>${n >= t && E ? '. بقي الاختبار فقط، أعيدي المحاولة!' : '.'}${pend ? `<br><b style="color:var(--plum)">عندكِ ${ar(pend)} دروس محلولة لم تُسلَّم بعد.</b>` : ''}</p></div>${allBtn}</div></div>`;
 }
 function vDone(sid) {
   let u, subs;
@@ -773,4 +775,25 @@ function retakeExam(li) {
   if (!confirm(`إعادة الاختبار تمسح إجاباتكِ الحالية فيه (${ar(Math.round(lessonStat(L).pct * 100))}٪) وتبدئين من جديد. موافقة؟`)) return;
   S.p[L.id] = { _r: Date.now() }; save(); sync(true);
   go('lesson', li, 0); toast('🔁 بدأ الاختبار من جديد، بالتوفيق! لا تنسي التسليم بعد الانتهاء');
+}
+
+/* ---------- تسليم كل الدروس المحلولة بضغطة واحدة ---------- */
+async function submitAll() {
+  const u = S.user; if (!u?.tok) return go('login');
+  const list = LESSONS.filter(L => !S.subs?.[L.id] && lessonStat(L).s); if (!list.length) return;
+  const pct = myPct(); let ok = 0;
+  toast('جارٍ التسليم…');
+  try {
+    const sv = await rpc('klab_save', { p_token: u.tok, p_lab: LAB, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: false });
+    if (sv.error === 'relogin') return relogin();
+    for (const L of list) {
+      const r = await rpc('klab_submit', { p_token: u.tok, p_lab: LAB, p_lesson: L.id, p_pct: pct[L.id] || 0, p_score: totalXP() });
+      if (r.ok) { (S.subs ||= {})[L.id] = { at: r.at, pct: pct[L.id] || 0 }; ok++; }
+    }
+  } catch (e) {}
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
+  const done = allDone(S.subs, myPct());
+  const d = h(`<div class="modal"><div class="card" style="max-width:440px;text-align:center"><div style="width:100px;margin:auto">${koda('wow')}</div><h2 class="h1" style="font-size:26px">${ok === list.length ? 'تم التسليم ✔' : 'سُلّم جزء فقط'}</h2>
+  <p>سُلّم <b>${ar(ok)}</b> من ${ar(list.length)} دروس.${ok < list.length ? '<br>تأكدي من الإنترنت واضغطي الزر مرة أخرى.' : ''}</p>${done ? '<p><b>🎓 أنجزتِ المشروع! شهادتكِ جاهزة.</b></p>' : ''}<button class="btn plum">حسنًا</button></div></div>`);
+  document.body.appendChild(d); $('button', d).onclick = () => { d.remove(); go(done ? 'done' : 'map'); };
 }
