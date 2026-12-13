@@ -244,7 +244,7 @@ function vMap() {
 /* ---------- صفحة الدرس ---------- */
 function vLesson() {
   const L = LESSONS[CUR.L], ai = CUR.ai, a = L.acts[ai];
-  main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go('map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div><button class="btn plum" style="margin-inline-start:auto" onclick="submitLesson(${CUR.L})">📤 ${S.subs?.[L.id] ? 'أعيدي التسليم' : 'سلّمي الدرس'}</button>${L.exam && lessonStat(L).s ? `<button class="btn ghost" onclick="retakeExam(${CUR.L})">🔁 أعيدي الاختبار</button>` : ''}</div>
+  main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go('map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div><button class="btn plum" style="margin-inline-start:auto" onclick="submitLesson(${CUR.L})">📤 ${S.subs?.[L.id] ? 'أعيدي التسليم' : 'سلّمي الدرس'}</button>${lessonStat(L).s ? `<button class="btn ghost" onclick="retakeExam(${CUR.L})">🔁 ${L.exam ? 'أعيدي الاختبار' : 'أعيدي حل الدرس'}</button>` : ''}</div>
   <div class="steps">${L.acts.map((x, i) => { const mx = maxOf(x), sc = scoreOf(L.id, i); return `<button class="${i === ai ? 'on' : ''} ${mx && sc >= mx * .6 ? 'ok' : ''}" onclick="go('lesson',${CUR.L},${i})"><span class="dot"></span>${ar(i + 1)}. ${x.t === 'story' ? esc(x.title.split(':')[1] || x.title).trim() : x.t === 'book' && L.extra ? 'ابني المخطط' : TYPE[x.t][0]}</button>`; }).join('')}</div>
   <div class="card act" id="act"></div>
   <div class="nav"><button class="btn ghost" ${ai ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${ai - 1})">→ السابق</button><button class="btn" onclick="${ai < L.acts.length - 1 ? `go('lesson',${CUR.L},${ai + 1})` : `go('map')`}">${ai < L.acts.length - 1 ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
@@ -771,10 +771,10 @@ function vDone(sid) {
 
 /* ---------- إعادة الاختبار (لرفع النسبة إلى ٨٠٪) ---------- */
 function retakeExam(li) {
-  const L = LESSONS[li]; if (!L?.exam) return;
-  if (!confirm(`إعادة الاختبار تمسح إجاباتكِ الحالية فيه (${ar(Math.round(lessonStat(L).pct * 100))}٪) وتبدئين من جديد. موافقة؟`)) return;
+  const L = LESSONS[li]; if (!L) return; const w = L.exam ? 'الاختبار' : 'الدرس';
+  if (!confirm(`إعادة ${w} تمسح إجاباتكِ الحالية فيه (${ar(Math.round(lessonStat(L).pct * 100))}٪) وتبدئين من جديد. باقي الدروس لا تتأثر. موافقة؟`)) return;
   S.p[L.id] = { _r: Date.now() }; save(); sync(true);
-  go('lesson', li, 0); toast('🔁 بدأ الاختبار من جديد، بالتوفيق! لا تنسي التسليم بعد الانتهاء');
+  go('lesson', li, 0); toast(`🔁 بدأ ${w} من جديد، بالتوفيق! لا تنسي التسليم بعد الانتهاء`);
 }
 
 /* ---------- تسليم كل الدروس المحلولة بضغطة واحدة ---------- */
