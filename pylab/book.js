@@ -12,8 +12,9 @@ function shapeSVG(k, text, w = 230) {
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="fs" style="max-width:100%;height:auto">${body.replace('/>', ' stroke="#534057" stroke-width="2.5"/>')}<text text-anchor="middle" direction="rtl" font-family="Rubik, sans-serif" font-weight="600" font-size="${f}" fill="#2B2030">${L.map((l, i) => `<tspan x="${w / 2}" y="${(y0 + i * lh).toFixed(1)}" dy="0.35em">${esc(l)}</tspan>`).join('')}</text></svg>`;
 }
 const normA = s => String(s).trim().replace(/\s+/g, '').replace(/[“”«»]/g, '"').replace(/'/g, '"').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
-function bookAct({ a, body, rec, got }) {
+function bookAct({ L, ai, a, body, rec, got }) {
   a.items.forEach((it, i) => {
+    if (L && offI(L, ai, i)) return;
     const k = 'b' + i, card = h(`<div class="bk"><div class="bkh"><span class="bkn">${esc(it.n)}</span><span class="mute" style="font-size:13px">الكتاب ص${esc(it.p)}</span><span class="sp"></span><span class="bks" id="bs${i}"></span></div><div class="bkq">${rich(it.q)}</div>${it.code ? codeHTML(it.code) : ''}<div class="bkb"></div></div>`);
     body.appendChild(card);
     const bb = $('.bkb', card), done = (s, d) => { if (rec(k, s, d)) toast(`✔ ${it.n}: +${ar(s)} ⭐`); mark(); }, mark = () => { const g = got(k); $('#bs' + i, card).innerHTML = g ? `<span class="badge">✔ ${ar(g.s)} / ١٠</span>` : '<span class="badge wait">لم يُحل</span>'; };
@@ -24,7 +25,7 @@ function bookAct({ a, body, rec, got }) {
     else if (it.kind === 'fill') fillItem(bb, it, g, done);
     else if (it.kind === 'flow') flowItem(bb, it, g, done);
     else if (it.kind === 'write') writeItem(bb, it, g, done);
-    else if (it.kind === 'code') codeItem(bb, it, g, done);
+    else if (it.kind === 'code') { const md = L ? codeMode(L, ai, i) : 'write', sol = codeSol(it); if (md !== 'write' && sol) codeAlt(bb, { sol, starter: it.starter, files: it.files, mode: md, mx: 10, rec: (kk, s, d) => { done(s, d); return true; }, got: kk => g }); else codeItem(bb, it, g, done); }
   });
 }
 function fillItem(bb, it, g, done) {

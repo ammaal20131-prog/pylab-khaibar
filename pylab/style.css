@@ -622,3 +622,46 @@ pre.codeblk,.codeblk,.q pre,.panel .say pre,.tsay pre{max-width:100%;overflow-x:
 .fvl{display:grid;gap:10px;margin-top:12px}.fvs{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px}
 .fvs .fm-list button{background:var(--lilac3);color:var(--ink);border-color:var(--line)}.fvs .fm-list button.on{background:#ECD571;color:#2B2030}
 #fvp:not(:empty){margin-top:10px}
+
+/* ===== محرر بشكل Thonny ===== */
+.ide.thonny{border:1px solid #a9a9a9;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);direction:ltr}
+.ide.thonny .tb{background:#ececec;color:#333;border-bottom:1px solid #cfcfcf;padding:5px 8px;direction:ltr;font-family:"Segoe UI",Tahoma,sans-serif}
+.ide.thonny .tb button{border-radius:4px;padding:4px 12px;font-family:"Segoe UI",Tahoma,sans-serif}
+.ide.thonny .run{background:#fff;color:#1d7a32;border:1px solid #9fc4a6}
+.ide.thonny .run::first-letter{color:#2aa043}
+.ide.thonny .rst{background:#fff;color:#555;border:1px solid #c8c8c8}
+.ide.thonny .tlogo{font:600 12px "Segoe UI",sans-serif;color:#3b7bbf}
+.ide.thonny .tabs{background:#e4e4e4;padding:4px 6px 0;border-bottom:1px solid #cfcfcf}
+.ide.thonny .tab{display:inline-block;background:#fff;border:1px solid #cfcfcf;border-bottom:0;border-radius:4px 4px 0 0;padding:3px 14px;font:13px "Segoe UI",Tahoma,sans-serif;color:#222;margin-bottom:-1px}
+.ide.thonny .edwrap{background:#fff}
+.ide.thonny .lnum{background:#f3f3f3;color:#999;border-right:1px solid #e0e0e0}
+.ide.thonny textarea.code{color:#000;background:#fff;caret-color:#000}
+.ide.thonny .shh{background:#e4e4e4;border-top:1px solid #cfcfcf;border-bottom:1px solid #cfcfcf;padding:2px 10px;font:13px "Segoe UI",Tahoma,sans-serif;color:#222}
+.ide.thonny .out{background:#fff;color:#000;border-top:0}
+.ide.thonny .out::before{content:">>> %Run main.py";display:block;color:#1c1ca8}
+.ide.thonny .out .err{color:#c62828}
+.ide.thonny .out .in{color:#1d7a32}
+.ide.thonny .out .sys{color:#888}
+/* منع النسخ للطالبات */
+html.nocopy body *:not(textarea):not(input):not(select){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* صفحة التحكم */
+.ctlwrap{max-width:900px;margin:auto}
+.ctlbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg,#fff);padding:8px 0}
+details.ctll{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+details.ctll>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:16px}
+details.ctll.off>summary{opacity:.5}
+.ctla{border-top:1px dashed var(--line);padding:8px 12px}
+.ctla.off>.row,.ctli.off{opacity:.45}
+.ctlsub{margin:6px 0 2px;padding-inline-start:44px}
+.ctli{display:block;padding:6px 0;border-bottom:1px dotted var(--line);font-size:14px}
+.ctli pre{font-size:12px;margin:4px 0 0;padding:4px 8px;background:#f5f5f5;color:#111;border-radius:6px;max-height:120px;overflow:auto}
+.ctltask{font-size:13px;margin-top:4px}
+.ctlsw{display:inline-flex;align-items:flex-start;gap:8px;cursor:pointer}
+.ctlsw input{position:absolute;opacity:0;width:0;height:0}
+.ctlsw>span:first-of-type{flex:none;width:40px;height:22px;border-radius:22px;background:#ccc;position:relative;transition:.15s}
+.ctlsw>span:first-of-type::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.ctlsw input:checked+span{background:var(--g)}
+.ctlsw input:checked+span::after{right:21px}
+.ctlseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 0}
+.ctlseg button{border:0;background:transparent;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
+.ctlseg button.on{background:var(--plum);color:#fff}

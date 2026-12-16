@@ -9,7 +9,7 @@ const SB = SUPA_URL.replace(/\/+$/, '') + '/rest/v1/rpc/';
 const KEY = SUPA_KEY;
 const CFG = Object.assign({ grade: 3, gname: 'ثالث متوسط', slug: 'khaibar-g3', lab: 'khaibar-pylab-g3', store: 'khaibar-pylab-g3-v1', unit: 'الوحدة الرابعة «البرمجة مع بايثون»', sub: 'المهارات الرقمية · ثالث متوسط · الوحدة الرابعة' }, window.LABCFG || {});
 const SLUG = CFG.slug; // ثالث: نفس طالبات صفحة مشاريع المتاجر
-const TEACHER = ['#teacher', '#students', '#wheel', '#teams', '#board', '#films'].includes(location.hash);
+const TEACHER = ['#teacher', '#students', '#wheel', '#teams', '#board', '#films', '#control'].includes(location.hash);
 const STORE = CFG.store + (TEACHER ? '-teacher' : ''); // صفحة المعلمة لا تختلط ببيانات الطالبات
 const MASTER = 0.8;
 
@@ -106,7 +106,7 @@ function maxOf(a) {
 function scoreOf(lid, ai) { const it = S.p[lid]?.[ai]?.it || {}; return Object.values(it).reduce((x, v) => x + (v.s || 0), 0); }
 function lessonStat(L) {
   let s = 0, m = 0, done = 0, cnt = 0;
-  L.acts.forEach((a, i) => { const mx = maxOf(a); if (!mx) return; cnt++; const sc = Math.min(scoreOf(L.id, i), mx); s += sc; m += mx; if (sc >= mx * 0.6) done++; });
+  L.acts.forEach((a, i) => { const mx = maxV(L, i); if (!mx) return; cnt++; const sc = Math.min(scoreV(L, i), mx); s += sc; m += mx; if (sc >= mx * 0.6) done++; });
   return { s, m, pct: m ? s / m : 0, done, cnt };
 }
 const totalXP = () => LESSONS.reduce((x, L) => x + lessonStat(L).s, 0);
@@ -172,7 +172,7 @@ function bar() {
   const u = S.user;
   $('#bar').innerHTML = `<div class="brand">معمل بايثون<small>${CFG.sub}</small></div><span class="sp"></span>
   ${u ? `<span class="chip" title="${esc(u.cls)}">👩‍💻 <b>${esc(u.name.split(' ')[0])}</b></span><span class="chip xp" id="xp"></span>` : ''}
-  ${TEACHER ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('teach')">📖 الشرح</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('board')">🎯 لوحة التحدي</button>${typeof vWheel === 'function' ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('wheel')">🎡 العجلة</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('teams')">👥 الفرق</button>` : ''}${typeof vFilms === 'function' ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('films')">🎬 الأفلام</button>` : ''}<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('students')">👩‍🎓 الطالبات</button>` : ''}
+  ${TEACHER ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('teach')">📖 الشرح</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('board')">🎯 لوحة التحدي</button>${typeof vWheel === 'function' ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('wheel')">🎡 العجلة</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('teams')">👥 الفرق</button>` : ''}${typeof vFilms === 'function' ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('films')">🎬 الأفلام</button>` : ''}<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('students')">👩‍🎓 الطالبات</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('control')">⚙️ التحكم</button>` : ''}
 
   ${u ? `<button class="iconbtn" title="الخريطة" onclick="go('map')">${icon('home')}</button>` : ''}
   <button class="iconbtn" title="الوضع الليلي" onclick="theme()">${icon('moon')}</button>
@@ -189,7 +189,7 @@ async function logout() {
 }
 
 let CUR = { view: 'login', L: null, ai: 0 };
-function go(v, L, ai = 0) { CUR = { view: v, L, ai }; bar(); window.scrollTo(0, 0); ({ login: vLogin, map: vMap, lesson: vLesson, cert: vCert, done: () => vDone(), board: vBoard, teach: vTeach, students: vStudents, wheel: window.vWheel, teams: window.vTeams, films: window.vFilms })[v](); }
+function go(v, L, ai = 0) { CUR = { view: v, L, ai }; bar(); window.scrollTo(0, 0); ({ login: vLogin, map: vMap, lesson: vLesson, cert: vCert, done: () => vDone(), board: vBoard, teach: vTeach, students: vStudents, wheel: window.vWheel, teams: window.vTeams, films: window.vFilms, control: vControl })[v](); }
 
 /* ---------- الدخول ---------- */
 async function vLogin() {
@@ -233,25 +233,29 @@ async function vLogin() {
 function ring(p) { const r = 22, C = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--lilac3)" stroke-width="6"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="${p >= MASTER ? 'var(--g)' : 'var(--org)'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C * p} ${C}" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${ar(Math.round(p * 100))}٪</text></svg>`; }
 function vMap() {
   const u = S.user; if (!u) return go('login');
-  const all = LESSONS.filter(L => !L.exam && !L.project && !L.extra).every(L => lessonStat(L).pct >= MASTER);
-  const next = LESSONS.find(L => lessonStat(L).pct < MASTER);
+  const all = LESSONS.filter(L => !L.exam && !L.project && !L.extra && !offL(L)).every(L => lessonStat(L).pct >= MASTER);
+  const next = LESSONS.find(L => !offL(L) && lessonStat(L).pct < MASTER);
   main().innerHTML = `<div class="greet"><div class="avatar">${koda(all ? 'wow' : 'happy')}</div><div class="bubble">أهلًا ${esc(u.name.split(' ')[0])}! ${all ? 'أتقنتِ كل المحطات 🎉 شهادتكِ جاهزة!' : next ? `محطتكِ التالية: <b>${esc(next.title)}</b>. لتصبحي «متقنة» في أي محطة اجمعي ${ar(80)}٪ من نقاطها.` : ''}</div></div>
-  <div class="stations">${LESSONS.map((L, i) => { const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${ar(L.acts.filter(a => a.t !== 'master').length)} أنشطة</span><span>${S.subs?.[L.id] ? '<span class="badge" style="background:var(--plum);color:#fff">📤 سُلّم</span> ' : ''}${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
+  <div class="stations">${LESSONS.map((L, i) => { if (offL(L)) return ''; const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${ar(L.acts.filter((a, ai) => a.t !== 'master' && !offA(L, ai)).length)} أنشطة</span><span>${S.subs?.[L.id] ? '<span class="badge" style="background:var(--plum);color:#fff">📤 سُلّم</span> ' : ''}${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
   ${doneCard()}
-  <div class="card" style="margin-top:22px"><div class="row"><div style="flex:1"><h2 class="h2">شهادة إتقان الوحدة</h2><p class="mute" style="margin:0">تُفتح عندما تصلين إلى ${ar(80)}٪ في المحطات ${({ 4: 'الأربع', 5: 'الخمس', 6: 'الست', 7: 'السبع', 8: 'الثماني' })[LESSONS.filter(L => !L.exam && !L.project && !L.extra).length] || 'الأساسية'}.</p></div><button class="btn ${all ? 'g' : 'ghost'}" ${all ? '' : 'disabled'} onclick="go('cert')">🎓 شهادتي</button></div></div>`;
+  <div class="card" style="margin-top:22px"><div class="row"><div style="flex:1"><h2 class="h2">شهادة إتقان الوحدة</h2><p class="mute" style="margin:0">تُفتح عندما تصلين إلى ${ar(80)}٪ في المحطات ${({ 4: 'الأربع', 5: 'الخمس', 6: 'الست', 7: 'السبع', 8: 'الثماني' })[LESSONS.filter(L => !L.exam && !L.project && !L.extra && !offL(L)).length] || 'الأساسية'}.</p></div><button class="btn ${all ? 'g' : 'ghost'}" ${all ? '' : 'disabled'} onclick="go('cert')">🎓 شهادتي</button></div></div>`;
 }
 
 /* ---------- صفحة الدرس ---------- */
 function vLesson() {
-  const L = LESSONS[CUR.L], ai = CUR.ai, a = L.acts[ai];
-  main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go('map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div><button class="btn plum" style="margin-inline-start:auto" onclick="submitLesson(${CUR.L})">📤 ${S.subs?.[L.id] ? 'أعيدي التسليم' : 'سلّمي الدرس'}</button>${lessonStat(L).s ? `<button class="btn ghost" onclick="retakeExam(${CUR.L})">🔁 ${L.exam ? 'أعيدي الاختبار' : 'أعيدي حل الدرس'}</button>` : ''}</div>
-  <div class="steps">${L.acts.map((x, i) => { const mx = maxOf(x), sc = scoreOf(L.id, i); return `<button class="${i === ai ? 'on' : ''} ${mx && sc >= mx * .6 ? 'ok' : ''}" onclick="go('lesson',${CUR.L},${i})"><span class="dot"></span>${ar(i + 1)}. ${x.t === 'story' ? esc(x.title.split(':')[1] || x.title).trim() : x.t === 'book' && L.extra ? 'ابني المخطط' : TYPE[x.t][0]}</button>`; }).join('')}</div>
+  const L = LESSONS[CUR.L]; let ai = CUR.ai;
+  const visA = L.acts.map((_, i) => i).filter(i => !offA(L, i) || TEACHER);
+  if (!visA.length) return go('map');
+  if (!visA.includes(ai)) { ai = visA.find(i => i > ai) ?? visA[visA.length - 1]; CUR.ai = ai; }
+  const a = L.acts[ai], vp = visA.indexOf(ai), prevA = visA[vp - 1], nextA = visA[vp + 1];
+  main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go(TEACHER ? 'control' : 'map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div><button class="btn plum" style="margin-inline-start:auto" onclick="submitLesson(${CUR.L})">📤 ${S.subs?.[L.id] ? 'أعيدي التسليم' : 'سلّمي الدرس'}</button>${lessonStat(L).s ? `<button class="btn ghost" onclick="retakeExam(${CUR.L})">🔁 ${L.exam ? 'أعيدي الاختبار' : 'أعيدي حل الدرس'}</button>` : ''}</div>
+  <div class="steps">${visA.map((i, vi) => { const x = L.acts[i], mx = maxV(L, i), sc = scoreV(L, i); return `<button class="${i === ai ? 'on' : ''} ${mx && sc >= mx * .6 ? 'ok' : ''}" onclick="go('lesson',${CUR.L},${i})"><span class="dot"></span>${ar(vi + 1)}. ${x.t === 'story' ? esc(x.title.split(':')[1] || x.title).trim() : x.t === 'book' && L.extra ? 'ابني المخطط' : TYPE[x.t][0]}</button>`; }).join('')}</div>
   <div class="card act" id="act"></div>
-  <div class="nav"><button class="btn ghost" ${ai ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${ai - 1})">→ السابق</button><button class="btn" onclick="${ai < L.acts.length - 1 ? `go('lesson',${CUR.L},${ai + 1})` : `go('map')`}">${ai < L.acts.length - 1 ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
+  <div class="nav"><button class="btn ghost" ${prevA != null ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${prevA})">→ السابق</button><button class="btn" onclick="${nextA != null ? `go('lesson',${CUR.L},${nextA})` : `go(TEACHER ? 'control' : 'map')`}">${nextA != null ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
   const box = $('#act');
   box.innerHTML = `<div class="acthead"><span class="tag">${TYPE[a.t][1]}</span><div style="flex:1"><h2 class="h2" style="margin:0">${esc(a.title || TYPE[a.t][0])}</h2>${a.p ? `<div class="mute" style="font-size:13px">الكتاب ص${a.p}</div>` : ''}</div><span class="chip" style="background:var(--lilac3);color:var(--plum)" id="sc"></span></div>${a.goal ? `<div class="goal">🎯 ${a.goal}</div>` : ''}<div id="body"></div>`;
   const ctx = { L, ai, a, body: $('#body', box), rec: (k, s, d) => { const r = rec(L.id, ai, k, s, d); paintSc(); return r; }, got: k => got(L.id, ai, k) };
-  const paintSc = () => { const mx = maxOf(a); $('#sc').innerHTML = mx ? `⭐ ${ar(Math.min(scoreOf(L.id, ai), mx))} / ${ar(mx)}` : ''; $('#sc').hidden = !mx; };
+  const paintSc = () => { const mx = maxV(L, ai); $('#sc').innerHTML = mx ? `⭐ ${ar(Math.min(scoreV(L, ai), mx))} / ${ar(mx)}` : ''; $('#sc').hidden = !mx; };
   paintSc(); R[a.t](ctx);
   if (typeof FILM !== 'undefined') FILM.button(L);
   if (typeof stationOpener === 'function') stationOpener(L, ai);
@@ -277,8 +281,9 @@ function mcq(host, q, { key, ctx, pts = 10, retry = 5, onDone, mono, noShuffle }
 
 /* ---------- المحرر ---------- */
 function ide(host, code, { files, onRun, label = '▶ شغّلي' } = {}) {
-  const el = h(`<div><div class="ide"><div class="tb"><span>🐍 main.py</span><span class="sp"></span><button class="rst" title="إعادة الكود الأصلي">↺ الأصل</button><button class="run">${label}</button></div>
-  <div class="edwrap"><div class="lnum"></div><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div><div class="out"></div><div class="tkhost"></div></div>
+  const el = h(`<div><div class="ide thonny"><div class="tb"><button class="run" title="تشغيل (F5)">${label}</button><button class="rst" title="إعادة الكود الأصلي">↺ الأصل</button><span class="sp"></span><span class="tlogo">Thonny</span></div>
+  <div class="tabs"><span class="tab">main.py</span></div>
+  <div class="edwrap"><div class="lnum"></div><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div><div class="shh">Shell</div><div class="out"></div><div class="tkhost"></div></div>
   ${files ? '<div class="files"></div><div class="filev" hidden></div>' : ''}<div class="hw"></div></div>`);
   host.appendChild(el);
   const ta = $('textarea', el), ln = $('.lnum', el), out = $('.out', el), tk = $('.tkhost', el);
@@ -324,9 +329,10 @@ R.comic = ({ a, body, rec, got }) => {
   if (a.q) mcq($('#cq', body), a.q, { key: 'q', ctx: { rec, got }, onDone: () => { const k = a.q.o[a.q.a]; const b = $('#blank'); if (b) b.textContent = '«' + k + '»'; } });
 };
 
-R.run = ({ a, body, rec, got }) => {
-  a.items.forEach((it, k) => {
-    const sec = h(`<div style="margin:0 0 22px"><h3 style="margin:0 0 6px;font-size:17px">${ar(k + 1)}. ${esc(it.h)} <span class="mute" style="font-size:12px;font-weight:400">ص${it.p}</span></h3><div class="pr"></div><div class="ed"></div>${it.note ? `<div class="fb info">💡 ${esc(it.note)}</div>` : ''}</div>`);
+R.run = ({ L, ai, a, body, rec, got }) => {
+  let n = 0; a.items.forEach((it, k) => {
+    if (offI(L, ai, k)) return;
+    const sec = h(`<div style="margin:0 0 22px"><h3 style="margin:0 0 6px;font-size:17px">${ar(++n)}. ${esc(it.h)} <span class="mute" style="font-size:12px;font-weight:400">ص${it.p}</span></h3><div class="pr"></div><div class="ed"></div>${it.note ? `<div class="fb info">💡 ${esc(it.note)}</div>` : ''}</div>`);
     body.appendChild(sec);
     let ed;
     const mk = () => { ed = ide($('.ed', sec), it.code, { files: a.files, onRun: (r) => { if (rec('r' + k, 2)) toast('+٢ ⭐ جرّبتِ الكود'); } }); };
@@ -441,8 +447,8 @@ R.match = ({ a, body, rec, got }) => {
   matchTask(body, a.pairs, w => rec('all', Math.max(0, a.pairs.length * 5 - w * 2), { wrong: w }), a.mono);
 };
 
-R.quiz = ({ a, body, rec, got }) => {
-  a.items.forEach((q, i) => mcq(body, { ...q, q: `${ar(i + 1)}. ${q.q}` }, { key: 'q' + i, ctx: { rec, got }, mono: q.code ? 1 : 0, noShuffle: q.o.length === 2 }));
+R.quiz = ({ L, ai, a, body, rec, got }) => {
+  let n = 0; a.items.forEach((q, i) => offI(L, ai, i) ? 0 : mcq(body, { ...q, q: `${ar(++n)}. ${q.q}` }, { key: 'q' + i, ctx: { rec, got }, mono: q.code ? 1 : 0, noShuffle: q.o.length === 2 }));
 };
 
 /* المهمة السرية */
@@ -508,7 +514,9 @@ R.prints = ({ a, body, rec, got }) => {
 };
 
 /* تحدي البرمجة */
-R.code = ({ a, body, rec, got }) => {
+R.code = ({ L, ai, a, body, rec, got }) => {
+  const md = codeMode(L, ai), sol = codeSol(a);
+  if (md !== 'write' && sol) { body.innerHTML = `<div class="fb info" style="font-size:15px">${a.task}</div>`; return codeAlt(body, { sol, starter: a.starter, files: a.files, mode: md, mx: maxOf(a), rec, got }); }
   body.innerHTML = `<div class="fb info" style="font-size:15px">${a.task}</div><div id="ed" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button class="btn g" id="chk">✔ تحققي من حلّي</button><button class="btn ghost" id="hint">💡 تلميح</button><button class="btn ghost" id="sol">👀 الحل</button></div><div id="res"></div>`;
   const prev = got('done');
   const ed = ide($('#ed', body), (prev && prev.d?.code) || a.starter, { files: a.files });
@@ -648,8 +656,9 @@ try { const th = localStorage.getItem('pylab-theme'); if (th) document.documentE
 if (S.user && !S.user.tok) S.user = null; // دخول قديم باسم مكتوب: تعيد الاختيار من القائمة
 if (S.user?.sid && S.owner == null) S.owner = S.user.sid; // أجهزة مسجّلة الدخول قبل التحديث
 if (S.user && !TEACHER) { pullServer().then(() => { sync(true); if (CUR.view === 'map') vMap(); }); }
+if (!TEACHER) ctlFetch().then(ch => { if (!ch) return; if (CUR.view === 'map') vMap(); else if (CUR.view === 'lesson') go('lesson', CUR.L, CUR.ai); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user?.tok && !TEACHER) pullServer().then(() => sync()); });
-go(TEACHER ? ({ '#students': 'students', '#wheel': 'wheel', '#teams': 'teams', '#board': 'board', '#films': 'films' })[location.hash] || 'teach' : S.user ? 'map' : 'login');
+go(TEACHER ? ({ '#students': 'students', '#wheel': 'wheel', '#teams': 'teams', '#board': 'board', '#films': 'films', '#control': 'control' })[location.hash] || 'teach' : S.user ? 'map' : 'login');
 
 /* ---------- صفحة «الطالبات» للمعلمة ---------- */
 let TL = null;
@@ -732,9 +741,9 @@ function changePin(forced) {
 }
 
 /* ---------- إنجاز المشروع كاملًا: رسالة شكر + شهادة إنجاز ---------- */
-function REQ() { return LESSONS.filter(L => !L.extra); }
+function REQ() { return LESSONS.filter(L => !L.extra && !offL(L)); }
 
-function EXAM() { return LESSONS.find(L => L.exam); }
+function EXAM() { return LESSONS.find(L => L.exam && !offL(L)); }
 function myPct() { return Object.fromEntries(LESSONS.map(L => [L.id, Math.round(lessonStat(L).pct * 100) / 100])); }
 function examOk(pct) { const E = EXAM(); return !E || +((pct || {})[E.id] || 0) >= PASS; }
 function allSub(subs) { return REQ().every(L => (subs || {})[L.id]); }
