@@ -645,8 +645,8 @@ pre.codeblk,.codeblk,.q pre,.panel .say pre,.tsay pre{max-width:100%;overflow-x:
 /* منع النسخ للطالبات */
 html.nocopy body *:not(textarea):not(input):not(select){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* صفحة التحكم */
-.ctlwrap{max-width:900px;margin:auto}
-.ctlbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg,#fff);padding:8px 0}
+.ctlwrap{max-width:900px;margin:auto;padding-bottom:80px}
+.ctlbar{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--card,#fff);padding:10px 14px;box-shadow:0 -3px 12px rgba(0,0,0,.15)}
 details.ctll{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
 details.ctll>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:16px}
 details.ctll.off>summary{opacity:.5}
