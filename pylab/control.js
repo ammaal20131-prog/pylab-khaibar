@@ -58,7 +58,7 @@ function lineMuts(line) {
   return shuffle([...out]);
 }
 function codeAlt(host, { sol, starter, files, mode, mx, rec, got, title }) {
-  const all = sol.split('\n');
+  const all = sol.split('\n').filter(l => l.trim());
   let fixed = 0; const st = (starter || '').replace(/\s+$/, '').split('\n').filter(x => x.length);
   while (fixed < st.length && fixed < all.length - 2 && all[fixed] === st[fixed]) fixed++;
   const head = all.slice(0, fixed), rest = all.slice(fixed);
