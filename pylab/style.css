@@ -665,3 +665,7 @@ details.ctll.off>summary{opacity:.5}
 .ctlseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 0}
 .ctlseg button{border:0;background:transparent;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
 .ctlseg button.on{background:var(--plum);color:#fff}
+/* أسطر الترتيب الطويلة لا تخرج من الشاشة */
+.order li{min-width:0;overflow:hidden}
+.order li .mono{min-width:0;overflow-x:auto;white-space:pre;direction:ltr;text-align:left}
+@media (max-width:600px){.order li .mono{font-size:13px}}
