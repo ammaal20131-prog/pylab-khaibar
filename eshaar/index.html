@@ -49,7 +49,8 @@ footer{text-align:center;color:#68776F;font-size:12px;margin-top:16px}
 const TEACHER_WA="966503110351"; // رقم المعلمة بصيغة دولية مثل 9665xxxxxxxx (فارغ = يختار ولي الأمر المحادثة)
 const q=new URLSearchParams(location.search), sn=document.getElementById('sn'), sc=document.getElementById('sc');
 if(q.get('n')){sn.value=q.get('n');sn.readOnly=true}
-if(q.get('c')){sc.value=q.get('c');if(sc.value)sc.disabled=true}
+const CC={'2a':'الثاني المتوسط أ','2b':'الثاني المتوسط ب','2c':'الثاني المتوسط ج','3a':'الثالث المتوسط أ'};
+if(q.get('c')){sc.value=CC[q.get('c')]||q.get('c');if(sc.value)sc.disabled=true}
 function stmt(){document.getElementById('stmt').textContent='نفيدكم بأن ابنتكم '+(sn.value?('/ '+sn.value+' '):'')+(sc.value?('— '+sc.value+' '):'')+'لم تُنجز مشروع مادة المهارات الرقمية (مشروع معمل بايثون) للفصل الدراسي الأول 1448هـ، وهو جزء من درجة المهام الأدائية.'}
 stmt();sn.oninput=stmt;sc.onchange=stmt;
 const cv=document.getElementById('sig'),cx=cv.getContext('2d');let drawn=false,down=false;
