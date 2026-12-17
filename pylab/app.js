@@ -24,8 +24,9 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 async function rpc(fn, body) {
   if (window.DEMO_RPC) return window.DEMO_RPC(fn, body);
   const hd = { apikey: KEY, 'Content-Type': 'application/json' }; if (!/^sb_/.test(KEY)) hd.Authorization = 'Bearer ' + KEY;
-  const r = await fetch(SB + fn, { method: 'POST', headers: hd, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error('تعذّر الاتصال');
+  // ‏\u0000 يرفضه Postgres في jsonb فيفشل الحفظ كله، فنحذفه قبل الإرسال
+  const r = await fetch(SB + fn, { method: 'POST', headers: hd, body: JSON.stringify(body).replace(/\\u0000/g, '') });
+  if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 200); } catch (e) {} window.LAST_RPC_ERR = fn + ' ' + r.status + ' ' + t; console.warn('rpc', window.LAST_RPC_ERR); throw new Error('تعذّر الاتصال'); }
   return r.json();
 }
 
@@ -705,7 +706,7 @@ async function submitLesson(li) {
   if (!st.s) return toast('حلّي تمارين الدرس أولًا ثم سلّمي 💪');
   const pct = {}; LESSONS.forEach(x => pct[x.id] = Math.round(lessonStat(x).pct * 100) / 100);
   try {
-    const sv = await rpc('klab_save', { p_token: u.tok, p_lab: LAB, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: false });
+    let sv = {}; try { sv = await rpc('klab_save', { p_token: u.tok, p_lab: LAB, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: false }); } catch (e) { saveSlim(u, pct); }
     if (sv.error === 'relogin') return relogin();
     const r = await rpc('klab_submit', { p_token: u.tok, p_lab: LAB, p_lesson: L.id, p_pct: Math.round(st.pct * 100) / 100, p_score: totalXP() });
     if (!r.ok) throw 0;
@@ -793,16 +794,23 @@ async function submitAll() {
   const pct = myPct(); let ok = 0;
   toast('جارٍ التسليم…');
   try {
-    const sv = await rpc('klab_save', { p_token: u.tok, p_lab: LAB, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: false });
+    let sv = {}; try { sv = await rpc('klab_save', { p_token: u.tok, p_lab: LAB, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: false }); } catch (e) { await saveSlim(u, pct); }
     if (sv.error === 'relogin') return relogin();
     for (const L of list) {
       const r = await rpc('klab_submit', { p_token: u.tok, p_lab: LAB, p_lesson: L.id, p_pct: pct[L.id] || 0, p_score: totalXP() });
       if (r.ok) { (S.subs ||= {})[L.id] = { at: r.at, pct: pct[L.id] || 0 }; ok++; }
     }
   } catch (e) {}
+  const errNote = ok < list.length && window.LAST_RPC_ERR ? `<br><span style="font-size:11px;opacity:.6;direction:ltr;display:inline-block">${esc(window.LAST_RPC_ERR.slice(0, 90))}</span>` : '';
   try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
   const done = allDone(S.subs, myPct());
   const d = h(`<div class="modal"><div class="card" style="max-width:440px;text-align:center"><div style="width:100px;margin:auto">${koda('wow')}</div><h2 class="h1" style="font-size:26px">${ok === list.length ? 'تم التسليم ✔' : 'سُلّم جزء فقط'}</h2>
-  <p>سُلّم <b>${ar(ok)}</b> من ${ar(list.length)} دروس.${ok < list.length ? '<br>تأكدي من الإنترنت واضغطي الزر مرة أخرى.' : ''}</p>${done ? '<p><b>🎓 أنجزتِ المشروع! شهادتكِ جاهزة.</b></p>' : ''}<button class="btn plum">حسنًا</button></div></div>`);
+  <p>سُلّم <b>${ar(ok)}</b> من ${ar(list.length)} دروس.${ok < list.length ? '<br>تأكدي من الإنترنت واضغطي الزر مرة أخرى.' + errNote : ''}</p>${done ? '<p><b>🎓 أنجزتِ المشروع! شهادتكِ جاهزة.</b></p>' : ''}<button class="btn plum">حسنًا</button></div></div>`);
   document.body.appendChild(d); $('button', d).onclick = () => { d.remove(); go(done ? 'done' : 'map'); };
+}
+
+// إذا فشل حفظ كل الإجابات (حجم كبير أو رمز غريب) نحفظ النِّسب والنقاط على الأقل كي يصل التسليم للمعلمة
+async function saveSlim(u, pct) {
+  const slim = {}; for (const [lid, acts] of Object.entries(S.p || {})) { slim[lid] = {}; for (const [ai, a] of Object.entries(acts || {})) { const it = {}; for (const [k, v] of Object.entries((a && a.it) || {})) it[k] = { s: v && v.s || 0 }; slim[lid][ai] = { it }; } }
+  try { await rpc('klab_save', { p_token: u.tok, p_lab: LAB, p_data: { p: slim, self: {}, cele: S.cele || {}, slim: 1 }, p_score: totalXP(), p_pct: pct, p_visit: false }); } catch (e) {}
 }
