@@ -1,0 +1,86 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إشعار ولي أمر — مشروع المهارات الرقمية</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#1F5A4B;--g2:#E5EFEA;--bad:#A0453A;--line:#DCE3DD}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F1;font-family:Tajawal,Tahoma,sans-serif;color:#24312C}
+header{background:linear-gradient(135deg,#123d33,#1F5A4B);color:#fff;padding:18px 16px 22px;text-align:center}
+header small{opacity:.85;display:block}header h1{margin:6px 0 0;font-size:20px}
+main{max-width:560px;margin:-12px auto 40px;padding:0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.st{background:#F7E6E2;color:var(--bad);border-radius:12px;padding:12px;font-weight:700;line-height:1.8}
+label{display:block;font-weight:700;margin:12px 0 5px;font-size:14px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:70px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px;line-height:1.7}.chk input{width:auto;margin-top:5px}
+canvas{width:100%;height:160px;border:1.5px dashed #9ab;border-radius:12px;background:#fff;touch-action:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:13px;cursor:pointer}
+.pri{background:#25D366;color:#fff;width:100%;margin-top:14px;font-size:16px}.sec{background:var(--g2);color:var(--g);padding:7px 12px;font-size:13px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}.ok{display:none;text-align:center;color:var(--g);font-weight:800}
+footer{text-align:center;color:#68776F;font-size:12px;margin-top:16px}
+</style></head><body>
+<header><small>وزارة التعليم · متوسطة خيبر الجنوب</small><h1>إشعار ولي أمر — مشروع المهارات الرقمية</h1></header>
+<main>
+<div class="card">
+ <p style="margin:0 0 10px;line-height:1.9">المكرّم ولي أمر الطالبة المحترم،<br>السلام عليكم ورحمة الله وبركاته،</p>
+ <div class="st" id="stmt"></div>
+ <p style="line-height:1.9;margin:10px 0 0">نأمل منكم الاطلاع وبيان السبب، ومتابعة ابنتكم لإكمال المشروع، ثم التوقيع والإرسال.</p>
+</div>
+<div class="card">
+ <label>اسم الطالبة</label><input id="sn" placeholder="اسم الطالبة">
+ <label>الصف</label><select id="sc"><option value="">اختاري الصف</option><option>الثاني المتوسط أ</option><option>الثاني المتوسط ب</option><option>الثاني المتوسط ج</option><option>الثالث المتوسط أ</option></select>
+ <label>اسم ولي الأمر</label><input id="gn" placeholder="الاسم الكامل">
+ <div class="row"><div><label>صلة القرابة</label><select id="rel"><option>الأب</option><option>الأم</option><option>الأخ</option><option>الأخت</option><option>أخرى</option></select></div>
+ <div><label>رقم الجوال</label><input id="ph" inputmode="tel" placeholder="05xxxxxxxx"></div></div>
+ <label>سبب عدم إنجاز المشروع</label>
+ <select id="rs"><option value="">اختر السبب</option><option>عدم توفر جهاز أو إنترنت في المنزل</option><option>ظروف صحية</option><option>ظروف أسرية</option><option>صعوبة في فهم المشروع</option><option>عدم معرفة الطالبة بالمشروع أو موعده</option><option>تأخر وإهمال من الطالبة</option><option>سبب آخر</option></select>
+ <textarea id="rt" placeholder="توضيح السبب (اختياري)" style="margin-top:8px"></textarea>
+ <div class="chk"><input type="checkbox" id="ok"><span>اطّلعت على الإشعار، وأتعهد بمتابعة ابنتي لإكمال المشروع في الموعد الذي تحدده المعلمة.</span></div>
+ <label>توقيع ولي الأمر <button class="sec" type="button" id="clr" style="float:left">مسح</button></label>
+ <canvas id="sig"></canvas>
+ <button class="pri" id="send">✍️ إرسال الإقرار للمعلمة عبر واتساب</button>
+ <div class="err" id="err"></div><div class="ok" id="done">تم تجهيز الإقرار، شكرًا لتعاونكم 🌷</div>
+</div>
+<footer>معلمة المادة: أ. أمل عبدالله الشهري · المهارات الرقمية · الفصل الدراسي الأول 1448هـ</footer>
+</main>
+<script>
+const TEACHER_WA=""; // رقم المعلمة بصيغة دولية مثل 9665xxxxxxxx (فارغ = يختار ولي الأمر المحادثة)
+const q=new URLSearchParams(location.search), sn=document.getElementById('sn'), sc=document.getElementById('sc');
+if(q.get('n')){sn.value=q.get('n');sn.readOnly=true}
+if(q.get('c')){sc.value=q.get('c');if(sc.value)sc.disabled=true}
+function stmt(){document.getElementById('stmt').textContent='نفيدكم بأن ابنتكم '+(sn.value?('/ '+sn.value+' '):'')+(sc.value?('— '+sc.value+' '):'')+'لم تُنجز مشروع مادة المهارات الرقمية (مشروع معمل بايثون) للفصل الدراسي الأول 1448هـ، وهو جزء من درجة المهام الأدائية.'}
+stmt();sn.oninput=stmt;sc.onchange=stmt;
+const cv=document.getElementById('sig'),cx=cv.getContext('2d');let drawn=false,down=false;
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.scale(d,d);cx.lineWidth=2.4;cx.lineCap='round';cx.strokeStyle='#123d33';drawn=false}
+fit();window.addEventListener('resize',fit);
+const P=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);cx.beginPath();cx.moveTo(...P(e))});
+cv.addEventListener('pointermove',e=>{if(!down)return;cx.lineTo(...P(e));cx.stroke();drawn=true});
+cv.addEventListener('pointerup',()=>down=false);
+document.getElementById('clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);drawn=false};
+function card(d){const W=900,H=1050,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#1F5A4B';g.fillRect(0,0,W,120);g.direction='rtl';g.textAlign='center';
+ g.fillStyle='#fff';g.font='800 38px Tajawal, Tahoma';g.fillText('إقرار ولي أمر — مشروع المهارات الرقمية',W/2,75);
+ g.textAlign='right';g.fillStyle='#24312C';let y=190;const L=(k,v)=>{g.font='700 30px Tajawal, Tahoma';g.fillStyle='#1F5A4B';g.fillText(k,W-50,y);g.font='500 30px Tajawal, Tahoma';g.fillStyle='#24312C';g.fillText(v,W-290,y);y+=62};
+ L('الطالبة:',d.sn);L('الصف:',d.sc);L('الحالة:','لم تُنجز مشروع المهارات الرقمية');L('ولي الأمر:',d.gn+' ('+d.rel+')');L('الجوال:',d.ph||'—');L('السبب:',d.rs);
+ if(d.rt){g.font='500 26px Tajawal, Tahoma';const w=d.rt.match(/.{1,48}(\s|$)/g)||[d.rt];w.slice(0,3).forEach(s=>{g.fillText(s.trim(),W-290,y);y+=40});y+=10}
+ g.font='500 26px Tajawal, Tahoma';g.fillText('✔ اطّلعت وأتعهد بمتابعة ابنتي لإكمال المشروع.',W-50,y+10);y+=60;
+ g.font='700 30px Tajawal, Tahoma';g.fillStyle='#1F5A4B';g.fillText('التوقيع:',W-50,y+30);g.drawImage(cv,120,y-10,560,560*cv.height/cv.width);
+ g.fillStyle='#68776F';g.font='500 22px Tajawal, Tahoma';g.textAlign='center';g.fillText(d.dt+' · متوسطة خيبر الجنوب · أ. أمل الشهري',W/2,H-30);return c}
+document.getElementById('send').onclick=async()=>{
+ const e=document.getElementById('err');e.textContent='';
+ const d={sn:sn.value.trim(),sc:sc.value,gn:document.getElementById('gn').value.trim(),rel:document.getElementById('rel').value,ph:document.getElementById('ph').value.trim(),
+  rs:document.getElementById('rs').value,rt:document.getElementById('rt').value.trim(),dt:new Date().toLocaleDateString('ar-SA')};
+ if(!d.sn||!d.sc)return e.textContent='اكتب اسم الطالبة واختر الصف.';
+ if(!d.gn)return e.textContent='اكتب اسم ولي الأمر.';
+ if(!d.rs)return e.textContent='اختر سبب عدم الإنجاز.';
+ if(!document.getElementById('ok').checked)return e.textContent='فضلًا أكّد الاطلاع والتعهد.';
+ if(!drawn)return e.textContent='فضلًا وقّع في مربع التوقيع.';
+ const txt='📋 إقرار ولي أمر — مشروع المهارات الرقمية\nالطالبة: '+d.sn+'\nالصف: '+d.sc+'\nالحالة: لم تُنجز مشروع المهارات الرقمية\nولي الأمر: '+d.gn+' ('+d.rel+')'+(d.ph?'\nالجوال: '+d.ph:'')+'\nالسبب: '+d.rs+(d.rt?' — '+d.rt:'')+'\n✔ اطّلعت وأتعهد بمتابعة ابنتي لإكمال المشروع.\nالتاريخ: '+d.dt+'\n(التوقيع مرفق في الصورة)';
+ const blob=await new Promise(r=>card(d).toBlob(r,'image/png'));const file=new File([blob],'اقرار_'+d.sn.replace(/\s+/g,'_')+'.png',{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});document.getElementById('done').style.display='block';return}}catch(x){if(x.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+ location.href='https://wa.me/'+TEACHER_WA+'?text='+encodeURIComponent(txt+'\n(أرفقت صورة الإقرار الموقّع)');
+ document.getElementById('done').style.display='block'};
+</script></body></html>
