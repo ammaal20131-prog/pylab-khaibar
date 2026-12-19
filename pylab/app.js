@@ -422,7 +422,7 @@ function orderTask(host, lines, onOk) {
   $('.chk', el).onclick = () => {
     if (built.length < lines.length) return $('.fbw', el).innerHTML = '<div class="fb info">أكملي ترتيب كل الأسطر أولًا.</div>';
     if (built.every((v, i) => lines[v] === lines[i])) { beep(1); $('.fbw', el).innerHTML = '<div class="fb ok">✔ ترتيب صحيح!</div>'; $$('button', el).forEach(b => b.disabled = true); onOk(tries); }
-    else { beep(0); tries++; const bad = built.findIndex((v, i) => lines[v] !== lines[i]); $('.fbw', el).innerHTML = `<div class="fb no">السطر رقم ${ar(bad + 1)} ليس في مكانه. فكّري: ماذا يجب أن يحدث أولًا؟</div>`; }
+    else { beep(0); tries++; const bad = built.findIndex((v, i) => lines[v] !== lines[i]); built = built.slice(0, bad); paint(); $$('.built li', el).forEach(li => li.style.background = '#dcf5e3'); $('.fbw', el).innerHTML = `<div class="fb no">${bad === 1 ? '✔ السطر الأول صحيح وثبّتناه لكِ. ' : bad ? `✔ أول ${ar(bad)} أسطر صحيحة وثبّتناها لكِ. ` : ''}السطر رقم ${ar(bad + 1)} ليس في مكانه. أكملي من بعدها: ماذا يجب أن يحدث الآن؟</div>`; }
   };
   return el;
 }
